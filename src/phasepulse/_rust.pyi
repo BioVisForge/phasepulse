@@ -1,0 +1,8 @@
+import numpy as np
+from numpy.typing import NDArray
+
+__version__: str
+
+def validate_time(
+    time: NDArray[np.float64], offsets: NDArray[np.int64]
+) -> tuple[str, int, int, float, float] | None: ...

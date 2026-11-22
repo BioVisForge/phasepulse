@@ -1,0 +1,39 @@
+import numpy as np
+import pytest
+
+from phasepulse import _core
+
+
+def f64(*values: float) -> np.ndarray:
+    return np.array(values, dtype=np.float64)
+
+
+def offs(*values: int) -> np.ndarray:
+    return np.array(values, dtype=np.int64)
+
+
+def test_validate_time_ok() -> None:
+    assert _core.validate_time(f64(0, 0.5, 3), offs(0, 3)) is None
+
+
+def test_validate_time_reports_first_violation() -> None:
+    issue = _core.validate_time(f64(0, 1, 1, 0.5), offs(0, 4))
+    assert issue == _core.TimeIssue("not_increasing", trajectory=0, sample=2, previous=1.0, value=1.0)
+
+
+def test_validate_time_nonfinite_has_nan_previous_for_first_sample() -> None:
+    issue = _core.validate_time(f64(np.nan, 1), offs(0, 2))
+    assert issue is not None
+    assert issue.kind == "non_finite"
+    assert issue.sample == 0
+    assert np.isnan(issue.previous)
+
+
+def test_validate_time_bad_offsets() -> None:
+    issue = _core.validate_time(f64(0, 1), offs(0, 1))
+    assert issue is not None and issue.kind == "bad_offsets"
+
+
+def test_validate_time_rejects_wrong_dtype() -> None:
+    with pytest.raises(TypeError):
+        _core.validate_time(np.array([0, 1], dtype=np.int32), offs(0, 2))  # type: ignore[arg-type]
