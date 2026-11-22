@@ -68,7 +68,8 @@ def _fidelity_rc() -> Any:
     ``Path`` is created, so it must be active while artists are built, not only while saving.
     ``svg.hashsalt``/``svg.fonttype``: byte-reproducible SVG with glyphs embedded as paths.
     """
-    return mpl.rc_context(dict(FIDELITY_RC))
+    rc: Any = dict(FIDELITY_RC)  # keys are rcParams names; Matplotlib's stubs want Literals
+    return mpl.rc_context(rc)
 
 
 def environment() -> dict[str, Any]:
