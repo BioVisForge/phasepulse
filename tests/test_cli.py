@@ -194,3 +194,24 @@ def test_cli_plot_3d(orbit_csv: Path, tmp_path: Path) -> None:
     meta = json.loads((tmp_path / "o3.svg.metadata.json").read_text())
     assert meta["axes"] == ["x", "y", "z"]
     assert meta["render"]["camera"]["azim"] == -30.0
+
+
+@pytest.mark.parametrize("command", ["plot", "validate"])
+def test_cli_backward_time_within_trajectory_exits_2(
+    write_csv,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    command: str,  # type: ignore[no-untyped-def]
+) -> None:
+    # Trajectory 'b' goes backwards (t=2.0 then 1.5); trajectory 'a' restarting at t=0 is legal.
+    path = write_csv("id,time,x,y\na,0,0,0\na,1,1,1\nb,0,0,0\nb,2.0,1,1\nb,1.5,2,2\n")
+    args = [command, str(path), "--trajectory-id", "id"]
+    if command == "plot":
+        args += ["-o", str(tmp_path / "o.svg")]
+    assert main(args) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("phasepulse: error: TimeOrderError: ")
+    assert "trajectory 'b': sample 2 (file line 6)" in err
+    assert "t=1.5 follows t=2" in err
+    assert "never reorders" in err
+    assert not (tmp_path / "o.svg").exists()
