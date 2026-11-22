@@ -540,3 +540,12 @@ def test_gif_reproducibility_is_qualified_by_pillow_version(
     ).metadata["animation"]["encoder"]
     assert enc["library"] == f"Pillow {PIL.__version__}"
     assert "same Pillow version" in enc["reproducible"]
+
+
+def test_animation_default_dpi_is_120_like_the_siblings(orbit_csv: Path, tmp_path: Path) -> None:
+    result = animate_phase(
+        orbit_csv, trajectory="trajectory", output=tmp_path / "d.gif", n_frames=2
+    )
+    assert result.metadata["render"]["dpi"] == 120
+    with Image.open(tmp_path / "d.gif") as im:
+        assert im.size == (720, 600)  # 6 x 5 in at 120 dpi

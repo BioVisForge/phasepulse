@@ -281,7 +281,7 @@ def animate_phase(
     time_unit: str | None = None,
     equal_aspect: bool = False,
     figsize: tuple[float, float] = (6.0, 5.0),
-    dpi: int = 100,
+    dpi: int = 120,
     elev: float = DEFAULT_ELEV,
     azim: float = DEFAULT_AZIM,
     metadata: bool = True,

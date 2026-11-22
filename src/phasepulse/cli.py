@@ -111,7 +111,7 @@ def _parser() -> argparse.ArgumentParser:
     animate.add_argument("--azim", type=float, default=-60.0, help="3D camera azimuth, degrees")
     animate.add_argument("--width", type=float, default=6.0, help="inches (default: %(default)s)")
     animate.add_argument("--height", type=float, default=5.0, help="inches (default: %(default)s)")
-    animate.add_argument("--dpi", type=int, default=100, help="(default: %(default)s)")
+    animate.add_argument("--dpi", type=int, default=120, help="(default: %(default)s)")
     animate.add_argument(
         "--no-metadata", action="store_true", help="do not write <output>.metadata.json"
     )
