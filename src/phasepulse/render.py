@@ -88,8 +88,9 @@ def render_static(
     """Build a 2D or 3D phase-portrait figure from prepared geometry (not saved).
 
     Three axes use Matplotlib's ``mplot3d`` with a fixed perspective camera (``elev``/``azim`` in
-    degrees). ``mplot3d`` sorts whole collections, not individual segments, by depth, so crossing
-    trajectories may be drawn in the wrong front/back order; the 2D projections are exact.
+    degrees). ``mplot3d`` orders whole collections (one per trajectory) by their nearest point, not
+    individual segments, so crossing trajectories may be drawn in the wrong front/back order
+    (metadata ``render.depth_sorting = "per-trajectory (approximate)"``). 2D output is exact.
     """
     with _fidelity_rc():
         return _render(

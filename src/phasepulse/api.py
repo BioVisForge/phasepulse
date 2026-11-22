@@ -155,6 +155,9 @@ def plot_phase(
             "equal_aspect": equal_aspect,
             "path_simplify": False,
             "title": title,
+            # mplot3d orders whole trajectories (one collection each) by their nearest point;
+            # crossing curves can be drawn in the wrong front/back order (tests/test_render3d.py).
+            "depth_sorting": "per-trajectory (approximate)" if len(geom.axes) == 3 else None,
             "camera": {"elev": float(elev), "azim": float(azim), "projection": "persp"}
             if len(geom.axes) == 3
             else None,

@@ -103,3 +103,66 @@ def test_3d_tick_labels_are_sparse_enough_to_read(orbit_csv: Path) -> None:
         lo, hi = axis.get_view_interval()
         ticks = [t for t in axis.get_major_locator()() if lo <= t <= hi]
         assert len(ticks) <= 6, ticks
+
+
+def crossing_pair() -> TrajectorySet:
+    # Camera elev=0, azim=-90 looks along +y (smaller y is nearer); screen x = x, screen y = z.
+    # A (y=-1) is in front of B (y=0) where they cross, but B's ends (y=-3) are the nearest points.
+    s = np.linspace(-1.0, 1.0, 201)
+    a = np.column_stack([s, np.full_like(s, -1.0), np.zeros_like(s)])
+    b = np.column_stack([np.zeros_like(s), -3.0 * s**2, s])
+    return TrajectorySet.from_trajectories(
+        [("A", s, a), ("B", s + 10.0, b)], states=["x", "y", "z"]
+    )
+
+
+def crossing_pixel_rgb(ts: TrajectorySet) -> np.ndarray:
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from mpl_toolkits.mplot3d import proj3d
+
+    fig = render_static(
+        ts,
+        prepare(ts, ("x", "y", "z")),
+        elev=0.0,
+        azim=-90.0,
+        show_markers=False,
+        figsize=(4, 4),
+        dpi=100,
+    )
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    ax = fig.axes[0]
+    x2, y2, _ = proj3d.proj_transform(0.0, -1.0, 0.0, ax.get_proj())
+    px, py = ax.transData.transform((x2, y2))
+    img = np.asarray(canvas.buffer_rgba())[..., :3] / 255.0
+    return img[round(img.shape[0] - py), round(px)]
+
+
+def test_3d_crossing_curves_are_both_drawn_whole() -> None:
+    ts = crossing_pair()
+    fig = render_static(ts, prepare(ts, ("x", "y", "z")), elev=0.0, azim=-90.0)
+    lines = [c for c in fig.axes[0].collections if isinstance(c, Line3DCollection)]
+    assert [c.get_gid() for c in lines] == ["line:A", "line:B"]
+    assert [len(c._segments3d[0]) for c in lines] == [201, 201]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="known limitation: mplot3d depth-sorts whole trajectories by their nearest point, so "
+    "B (nearest at its ends) is drawn over A where A is actually in front",
+)
+def test_3d_crossing_shows_the_nearer_curve() -> None:
+    from matplotlib.colors import to_rgb
+
+    from phasepulse.render import TRAJECTORY_COLORS
+
+    np.testing.assert_allclose(
+        crossing_pixel_rgb(crossing_pair()), to_rgb(TRAJECTORY_COLORS[0]), atol=0.08
+    )
+
+
+def test_3d_metadata_declares_approximate_depth_sorting(tmp_path: Path) -> None:
+    r3 = plot_phase(crossing_pair(), axes=("x", "y", "z"), output=tmp_path / "c.svg")
+    assert r3.metadata["render"]["depth_sorting"] == "per-trajectory (approximate)"
+    r2 = plot_phase(crossing_pair(), axes=("x", "z"), output=tmp_path / "c2.svg")
+    assert r2.metadata["render"]["depth_sorting"] is None
