@@ -153,6 +153,7 @@ def plot_phase(
             if show_markers
             else "none",
             "equal_aspect": equal_aspect,
+            "path_simplify": False,
             "title": title,
             "camera": {"elev": float(elev), "azim": float(azim), "projection": "persp"}
             if len(geom.axes) == 3

@@ -48,6 +48,19 @@ _SAVE_METADATA = {
 }
 
 
+def _fidelity_rc() -> Any:
+    """Rendering settings that must hold whenever PhasePulse builds or saves a figure.
+
+    ``path.simplify=False``: Matplotlib otherwise merges nearly collinear vertices of paths with at
+    least 128 vertices (threshold 1/9 px), silently dropping samples. The flag is captured when a
+    ``Path`` is created, so it must be active while artists are built, not only while saving.
+    ``svg.hashsalt``/``svg.fonttype``: byte-reproducible SVG with glyphs embedded as paths.
+    """
+    return mpl.rc_context(
+        {"path.simplify": False, "svg.hashsalt": "phasepulse", "svg.fonttype": "path"}
+    )
+
+
 def axis_label(state: str, unit: str | None) -> str:
     """Axis label from the selected state name and its unit, if one was supplied."""
     return f"{state} [{unit}]" if unit else state
@@ -78,6 +91,32 @@ def render_static(
     degrees). ``mplot3d`` sorts whole collections, not individual segments, by depth, so crossing
     trajectories may be drawn in the wrong front/back order; the 2D projections are exact.
     """
+    with _fidelity_rc():
+        return _render(
+            ts,
+            geom,
+            title=title,
+            show_markers=show_markers,
+            equal_aspect=equal_aspect,
+            figsize=figsize,
+            dpi=dpi,
+            elev=elev,
+            azim=azim,
+        )
+
+
+def _render(
+    ts: TrajectorySet,
+    geom: PreparedGeometry,
+    *,
+    title: str | None,
+    show_markers: bool,
+    equal_aspect: bool,
+    figsize: tuple[float, float],
+    dpi: int,
+    elev: float,
+    azim: float,
+) -> Figure:
     three_d = len(geom.axes) == 3
     if three_d and not (np.isfinite(elev) and np.isfinite(azim)):
         raise InputError(f"camera elev and azim must be finite degrees, got {elev}, {azim}")
@@ -109,7 +148,13 @@ def render_static(
         drew_any = True
         polylines = [ts.values[a:b][:, cols] for a, b in segs if b - a > 1]
         if polylines:
-            style: dict[str, Any] = {"colors": color, "linewidths": 1.4, "label": name, "zorder": 2}
+            style: dict[str, Any] = {
+                "colors": color,
+                "linewidths": 1.4,
+                "label": name,
+                "zorder": 2,
+                "gid": f"line:{name}",
+            }
             if three_d:
                 ax.add_collection3d(Line3DCollection(polylines, **style))
             else:
@@ -205,7 +250,7 @@ def _legend(ax: Any, *, n_trajectories: int, show_markers: bool) -> None:
 
 def save_figure(fig: Figure, output: Path) -> None:
     """Save deterministically; format follows the suffix (``.svg``, ``.png`` or ``.pdf``)."""
-    with mpl.rc_context({"svg.hashsalt": "phasepulse", "svg.fonttype": "path"}):
+    with _fidelity_rc():
         fig.savefig(output, metadata=_SAVE_METADATA[output.suffix.lower()])
 
 
