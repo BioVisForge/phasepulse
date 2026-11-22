@@ -12,6 +12,7 @@ from typing import Any
 
 import matplotlib as mpl
 import numpy as np
+from matplotlib import font_manager
 from matplotlib.collections import LineCollection
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
@@ -59,6 +60,21 @@ def _fidelity_rc() -> Any:
     return mpl.rc_context(
         {"path.simplify": False, "svg.hashsalt": "phasepulse", "svg.fonttype": "path"}
     )
+
+
+def environment() -> dict[str, Any]:
+    """Matplotlib version and the font actually resolved for figure text (file name only)."""
+    with _fidelity_rc():
+        props = font_manager.FontProperties(family=mpl.rcParams["font.family"])
+        path = Path(font_manager.findfont(props, fallback_to_default=True))
+        return {
+            "matplotlib_version": mpl.__version__,
+            "font": {
+                "family": font_manager.get_font(path).family_name,
+                "file": path.name,
+                "size_pt": float(mpl.rcParams["font.size"]),
+            },
+        }
 
 
 def axis_label(state: str, unit: str | None) -> str:

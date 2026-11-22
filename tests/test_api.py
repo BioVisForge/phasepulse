@@ -106,3 +106,36 @@ def test_validate_report(orbit_csv: Path) -> None:
 def test_validate_report_counts_gaps(gaps_csv: Path) -> None:
     report = validate_trajectories(gaps_csv, trajectory="trajectory")
     assert report["trajectories"][0]["nonfinite"] == {"x": 3, "y": 0}
+
+
+def test_metadata_records_marker_samples(write_csv, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    # Row 2 (file line 2) has x missing, so the start marker is on sample 1 (file line 3).
+    path = write_csv("id,time,x,y\na,0,,0\na,1,1,1\na,2,2,4\na,3,3,9\nb,5,0,0\nb,6,1,1\n")
+    meta = plot_phase(path, trajectory="id", output=tmp_path / "m.svg").metadata
+    a, b = meta["trajectories"]
+    assert a["start_marker"] == {"sample": 1, "time": 1.0, "file_line": 3}
+    assert a["end_marker"] == {"sample": 3, "time": 3.0, "file_line": 5}
+    assert b["start_marker"] == {"sample": 0, "time": 5.0, "file_line": 6}
+
+
+def test_metadata_marker_samples_without_file_lines_and_disabled(tmp_path: Path) -> None:
+    ts = TrajectorySet.from_arrays(np.eye(2), time=[0.0, 1.0], states=["x", "y"])
+    meta = plot_phase(ts, output=tmp_path / "m.svg").metadata
+    assert meta["trajectories"][0]["end_marker"] == {"sample": 1, "time": 1.0, "file_line": None}
+    off = plot_phase(ts, output=tmp_path / "n.svg", show_markers=False).metadata
+    assert off["trajectories"][0]["start_marker"] is None
+
+
+def test_metadata_records_matplotlib_version_and_resolved_font(
+    orbit_csv: Path, tmp_path: Path
+) -> None:
+    import matplotlib
+
+    meta = plot_phase(orbit_csv, trajectory="trajectory", output=tmp_path / "f.svg").metadata
+    render = meta["render"]
+    assert render["matplotlib_version"] == matplotlib.__version__
+    font = render["font"]
+    assert font["family"]
+    assert font["file"].lower().endswith((".ttf", ".otf", ".ttc"))
+    assert "/" not in font["file"]  # file name only; local paths are not recorded
+    assert font["size_pt"] == pytest.approx(matplotlib.rcParams["font.size"])

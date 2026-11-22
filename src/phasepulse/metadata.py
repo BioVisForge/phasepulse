@@ -35,14 +35,29 @@ def _num(value: float) -> float | None:
     return None if math.isnan(value) else float(value)
 
 
+def _marker(ts: TrajectorySet, trajectory: int, row: int | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    return {
+        "sample": row - int(ts.offsets[trajectory]),
+        "time": float(ts.time[row]),
+        "file_line": None if ts.source_rows is None else int(ts.source_rows[row]),
+    }
+
+
 def build_metadata(
     ts: TrajectorySet,
     geom: PreparedGeometry,
     *,
     output: Path,
     render: dict[str, Any],
+    markers: bool = True,
 ) -> dict[str, Any]:
-    """Describe the input, selection, gaps, transformations and rendering of one output."""
+    """Describe the input, selection, gaps, transformations and rendering of one output.
+
+    With ``markers``, each trajectory records which sample carries its start/end marker: the sample
+    index within the trajectory, its time and (for file input) its 1-based file line.
+    """
     from . import __version__
 
     trajectories = []
@@ -62,6 +77,8 @@ def build_metadata(
                 "t_end": float(ts.time[rows.stop - 1]),
                 "t_first_drawn": None if first is None else float(ts.time[first]),
                 "t_last_drawn": None if last is None else float(ts.time[last]),
+                "start_marker": _marker(ts, j, first) if markers else None,
+                "end_marker": _marker(ts, j, last) if markers else None,
             }
         )
     bounds = {

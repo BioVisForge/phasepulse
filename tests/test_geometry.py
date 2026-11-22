@@ -101,6 +101,8 @@ def test_metadata_reports_gaps(tmp_path: Path) -> None:
         "t_end": 3.0,
         "t_first_drawn": 0.5,
         "t_last_drawn": 2.2,
+        "start_marker": {"sample": 1, "time": 0.5, "file_line": None},
+        "end_marker": {"sample": 4, "time": 2.2, "file_line": None},
     }
     assert b["n_segments"] == 1 and b["isolated_points"] == 0
     assert meta["axes"] == ["x", "y"]

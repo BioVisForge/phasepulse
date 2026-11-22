@@ -15,7 +15,14 @@ from .geometry import Axis, prepare
 from .io import read_csv
 from .metadata import build_metadata, sidecar_path, write_metadata
 from .model import TrajectorySet
-from .render import DEFAULT_AZIM, DEFAULT_ELEV, check_output, render_static, save_figure
+from .render import (
+    DEFAULT_AZIM,
+    DEFAULT_ELEV,
+    check_output,
+    environment,
+    render_static,
+    save_figure,
+)
 
 DataSource = TrajectorySet | str | os.PathLike[str]
 
@@ -143,7 +150,9 @@ def plot_phase(
         ts,
         geom,
         output=out,
+        markers=show_markers,
         render={
+            **environment(),
             "backend": "matplotlib",
             "format": out.suffix.lower().lstrip("."),
             "figsize_in": list(figsize),
