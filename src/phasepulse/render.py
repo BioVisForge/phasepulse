@@ -38,6 +38,8 @@ TRAJECTORY_COLORS = (
     "#F0E442",
 )
 TEXT_COLOR = "#1f2328"
+#: Invisible title that reserves the title line when there is no user title (no-break space).
+LAYOUT_PLACEHOLDER = "\u00a0"
 #: Default 3D camera (degrees); always recorded in metadata.
 DEFAULT_ELEV = 25.0
 DEFAULT_AZIM = -60.0
@@ -280,8 +282,11 @@ class PhaseScene:
             set_label(axis_label(axis, ts.units.get(axis)), color=TEXT_COLOR)
         if equal_aspect:
             ax.set_aspect("equal", adjustable="box")
-        if title:
-            ax.set_title(title, color=TEXT_COLOR)
+        # One canonical layout title for static plots and every animation frame: the user's
+        # title, or an invisible placeholder reserving the same line, so the time label can live
+        # in the title without ever changing the axes layout.
+        self.title, self.time_label = title, time_label
+        ax.set_title(title or LAYOUT_PLACEHOLDER, color=TEXT_COLOR)
         if three_d:
             # mplot3d's default locators crowd overlapping tick labels on the receding axes.
             for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
@@ -289,20 +294,13 @@ class PhaseScene:
         else:
             ax.grid(True, color="#d0d7de", linewidth=0.6, alpha=0.7, zorder=0)
         _legend(ax, n_trajectories=ts.n_trajectories, show_markers=show_markers, head=head)
-        self.time_text = (
-            fig.text(
-                0.012,
-                0.012,
-                "",
-                ha="left",
-                va="bottom",
-                fontsize=9,
-                color=TEXT_COLOR,
-                gid="time-label",
-            )
-            if time_label
-            else None
-        )
+        # Compute the layout once (collections clipped to the axes do not take part, so this is
+        # cheap even for large data), then freeze it: nothing drawn later can move the axes.
+        layout = fig.get_layout_engine()
+        assert layout is not None
+        layout.execute(fig)
+        fig.set_layout_engine("none")
+        ax.set_title(title or "", color=TEXT_COLOR)
 
     def _coords(self, rows: NDArray[np.intp] | list[int]) -> list[NDArray[np.float64]]:
         return [self.ts.values[rows, c] for c in self.columns]
@@ -377,8 +375,9 @@ class PhaseScene:
                     if visible:
                         self._move(art.head, [cursor])
                     art.head.set_visible(visible)
-            if self.time_text is not None:
-                self.time_text.set_text(time_text or "")
+            if self.time_label:
+                label = time_text or ""
+                self.ax.set_title(f"{self.title} — {label}" if self.title else label)
 
 
 def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = False) -> None:

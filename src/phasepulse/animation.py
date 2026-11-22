@@ -225,18 +225,16 @@ def render_frames(
     """Render frames one at a time and yield each RGBA buffer.
 
     The yielded array is the canvas buffer and is overwritten by the next frame: consume or copy it
-    before advancing. Layout is computed on the first frame and then frozen, so axes never move.
+    before advancing. The scene's layout was frozen when it was built, so axes never move.
     """
     canvas = FigureCanvasAgg(scene.figure)
-    for k, state in enumerate(states):
+    for state in states:
         scene.show_window(
             segments=state.segments, lo=state.lo, hi=state.hi, ended=state.ended,
             time_text=time_text(state.time, time_unit),
         )  # fmt: skip
         with _fidelity_rc():
             canvas.draw()  # type: ignore[no-untyped-call]
-        if k == 0:
-            scene.figure.set_layout_engine("none")
         yield np.asarray(canvas.buffer_rgba())  # type: ignore[no-untyped-call]
 
 

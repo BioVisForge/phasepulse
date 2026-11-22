@@ -70,6 +70,16 @@ def rgba(fig) -> np.ndarray:  # type: ignore[no-untyped-def]
     return np.asarray(canvas.buffer_rgba()).copy()
 
 
+def assert_same_plotting_area(static, animated) -> None:  # type: ignore[no-untyped-def]
+    s_px, a_px = rgba(static), rgba(animated)
+    s_box = static.axes[0].get_window_extent(static.canvas.get_renderer())
+    a_box = animated.axes[0].get_window_extent(animated.canvas.get_renderer())
+    assert s_box.bounds == a_box.bounds
+    h = s_px.shape[0]
+    rows, cols = slice(int(h - s_box.y1), int(h - s_box.y0)), slice(int(s_box.x0), int(s_box.x1))
+    np.testing.assert_array_equal(s_px[rows, cols], a_px[rows, cols])
+
+
 # ----------------------------------------------------------------------------- frame -> time
 
 
@@ -314,9 +324,9 @@ def test_time_label_shows_physical_time_and_unit(orbit_csv: Path) -> None:
     for _ in render_frames(
         scene, frame_states(ts, geom, plan_frames(ts, fps=1.0, n_frames=3)), time_unit="s"
     ):
-        assert scene.time_text is not None
-        labels.append(scene.time_text.get_text())
+        labels.append(scene.ax.get_title())
     assert labels == ["t = 0 s", "t = 3 s", "t = 6 s"]
+    assert not [t for t in scene.figure.texts if t.get_text()]  # no separate figure-level label
 
 
 # ----------------------------------------------------------------------------- end to end: GIF / MP4
@@ -448,8 +458,10 @@ def test_final_frame_equals_static_plot_without_markers(orbit_csv: Path) -> None
     static = render_static(ts, geom, show_markers=False, figsize=(6, 5), dpi=80)
     scene = PhaseScene(ts, geom, head=True, show_markers=False, figsize=(6, 5), dpi=80)
     last = list(frame_states(ts, geom, plan_frames(ts, fps=10.0, n_frames=4)))[-1]
-    scene.show_window(segments=last.segments, lo=last.lo, hi=last.hi, ended=last.ended)
-    np.testing.assert_array_equal(rgba(static), rgba(scene.figure))
+    scene.show_window(
+        segments=last.segments, lo=last.lo, hi=last.hi, ended=last.ended, time_text="t = 14"
+    )
+    assert_same_plotting_area(static, scene.figure)
 
 
 def test_ended_trajectory_with_trail_stays_frozen() -> None:
@@ -549,3 +561,26 @@ def test_animation_default_dpi_is_120_like_the_siblings(orbit_csv: Path, tmp_pat
     assert result.metadata["render"]["dpi"] == 120
     with Image.open(tmp_path / "d.gif") as im:
         assert im.size == (720, 600)  # 6 x 5 in at 120 dpi
+
+
+@pytest.mark.parametrize("title", [None, "Orbit"])
+@pytest.mark.parametrize("axes", [("x", "y"), ("x", "y", "z")])
+def test_time_label_in_title_keeps_axes_identical_to_static(
+    orbit_csv: Path, title: str | None, axes: tuple[str, ...]
+) -> None:
+    ts = read_csv(orbit_csv, trajectory="trajectory")
+    geom = prepare(ts, axes)
+    static = render_static(ts, geom, title=title, figsize=(6, 5), dpi=60)
+    scene = PhaseScene(ts, geom, head=True, time_label=True, title=title, figsize=(6, 5), dpi=60)
+    positions = set()
+    titles = []
+    for _ in render_frames(
+        scene, frame_states(ts, geom, plan_frames(ts, fps=10.0, n_frames=5)), time_unit="s"
+    ):
+        positions.add(scene.ax.get_position().bounds)
+        titles.append(scene.ax.get_title())
+    assert positions == {static.axes[0].get_position().bounds}  # every frame == static layout
+    prefix = "Orbit — " if title else ""
+    assert titles[0] == f"{prefix}t = 0 s" and titles[-1] == f"{prefix}t = 14 s"
+    assert static.axes[0].get_title() == (title or "")
+    assert_same_plotting_area(static, scene.figure)  # final frame vs static, pixel for pixel
