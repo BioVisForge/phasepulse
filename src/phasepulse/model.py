@@ -22,6 +22,17 @@ def _fmt(value: float) -> str:
     return f"{value:.12g}"
 
 
+def _float64(data: ArrayLike, *, copy: bool) -> NDArray[np.float64]:
+    """Convert to float64; ``copy=False`` copies only when needed (dtype/layout), never refuses.
+
+    ``np.array(..., copy=False)`` under NumPy 2 raises instead of converting, e.g. for float32 JAX
+    output, so it must not be used here.
+    """
+    if copy:
+        return np.array(data, dtype=np.float64)
+    return np.asarray(data, dtype=np.float64)
+
+
 def _readonly(array: ArrayLike, dtype: type, name: str, ndim: int) -> NDArray[Any]:
     try:
         out = np.require(array, dtype=dtype, requirements="C")
@@ -209,10 +220,10 @@ class TrajectorySet:
         No axis is guessed: ``values`` must have one row per time and one column per state name.
         """
         try:
-            array = np.array(values, dtype=np.float64, copy=copy)
+            array = _float64(values, copy=copy)
         except (TypeError, ValueError) as error:
             raise InputError(f"values must be numeric: {error}") from error
-        t = np.array(time, dtype=np.float64, copy=copy)
+        t = _float64(time, copy=copy)
         if array.ndim != 2:
             raise InputError(
                 f"values must be 2D with shape (n_time, n_state), got shape {array.shape}"

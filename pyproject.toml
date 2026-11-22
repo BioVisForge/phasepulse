@@ -63,6 +63,7 @@ default-groups = ["dev", "adapters"]
 addopts = "-ra --strict-markers --strict-config"
 testpaths = ["tests"]
 filterwarnings = ["error"]
+markers = ["jax: needs a real JAX installation (optional CI job)"]
 
 [tool.coverage.run]
 branch = true

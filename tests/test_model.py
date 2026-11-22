@@ -115,3 +115,13 @@ def test_from_arrays_requires_2d() -> None:
 def test_from_arrays_requires_numeric() -> None:
     with pytest.raises(InputError, match="numeric"):
         TrajectorySet.from_arrays(np.array([["a", "b"]]), time=np.arange(1.0), states=["x", "y"])
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.int64])
+def test_from_arrays_without_copy_still_converts_dtype(dtype: type) -> None:
+    # copy=False means "avoid copying when possible", not NumPy 2's "never copy" (which raises
+    # whenever a float32/int input must be widened to float64, e.g. every default JAX array).
+    t = np.arange(3, dtype=dtype)
+    ts = TrajectorySet.from_arrays(np.stack([t, t], axis=1), time=t, states=["a", "b"], copy=False)
+    assert ts.values.dtype == np.float64 and ts.time.dtype == np.float64
+    assert ts.values[:, 0].tolist() == [0.0, 1.0, 2.0]
