@@ -16,3 +16,6 @@ def prepare_geometry(
     NDArray[np.int64],
     NDArray[np.float64],
 ]: ...
+def time_cursor(
+    time: NDArray[np.float64], offsets: NDArray[np.int64], taus: NDArray[np.float64]
+) -> NDArray[np.int64]: ...

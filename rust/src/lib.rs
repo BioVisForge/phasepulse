@@ -4,6 +4,7 @@
 //! boundary module.
 
 pub mod geometry;
+pub mod temporal;
 pub mod trajectory;
 
 #[cfg(not(test))]

@@ -61,3 +61,13 @@ def prepare_geometry(
 ) -> RawGeometry:
     """Split trajectories at nonfinite selected coordinates and scan finite bounds (one native call)."""
     return RawGeometry(*_rust.prepare_geometry(values, offsets, [int(c) for c in columns]))
+
+
+def time_cursor(
+    time: NDArray[np.float64], offsets: NDArray[np.int64], taus: NDArray[np.float64]
+) -> NDArray[np.int64]:
+    """Local index of the last sample with ``t <= tau`` per ``(tau, trajectory)``; -1 before start.
+
+    ``taus`` must already be finite (callers validate it to produce a user-facing error).
+    """
+    return _rust.time_cursor(time, offsets, taus)

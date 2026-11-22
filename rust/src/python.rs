@@ -9,6 +9,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 use crate::geometry::{self, GeometryError};
+use crate::temporal::{self, CursorError};
 use crate::trajectory::{self, TimeErrorKind};
 
 fn contiguous<'a, T: numpy::Element>(
@@ -94,10 +95,40 @@ fn prepare_geometry<'py>(
     ))
 }
 
+/// Time cursor for every `(tau, trajectory)` pair, shape `[len(taus), n_trajectories]`.
+///
+/// Entry = local index of the last sample with `t <= tau`, or -1 before the first sample.
+#[pyfunction]
+fn time_cursor<'py>(
+    py: Python<'py>,
+    time: PyReadonlyArray1<'py, f64>,
+    offsets: PyReadonlyArray1<'py, i64>,
+    taus: PyReadonlyArray1<'py, f64>,
+) -> PyResult<Bound<'py, PyArray2<i64>>> {
+    let time = contiguous(&time, "time")?;
+    let offsets_slice = contiguous(&offsets, "offsets")?;
+    let taus_slice = contiguous(&taus, "taus")?;
+    let n_traj = offsets_slice.len().saturating_sub(1);
+    let n_taus = taus_slice.len();
+    let result = py.detach(|| temporal::time_cursor(time, offsets_slice, taus_slice));
+    let flat = result.map_err(|e| match e {
+        CursorError::BadOffsets => {
+            PyValueError::new_err("offsets do not partition time into non-empty trajectories")
+        }
+        CursorError::NonFiniteTime { index, value } => {
+            PyValueError::new_err(format!("requested time {index} is not finite ({value})"))
+        }
+    })?;
+    let array = numpy::ndarray::Array2::from_shape_vec((n_taus, n_traj), flat)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    Ok(array.into_pyarray(py))
+}
+
 #[pymodule]
 fn _rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_function(wrap_pyfunction!(validate_time, module)?)?;
     module.add_function(wrap_pyfunction!(prepare_geometry, module)?)?;
+    module.add_function(wrap_pyfunction!(time_cursor, module)?)?;
     Ok(())
 }
