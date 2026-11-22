@@ -6,3 +6,13 @@ __version__: str
 def validate_time(
     time: NDArray[np.float64], offsets: NDArray[np.int64]
 ) -> tuple[str, int, int, float, float] | None: ...
+def prepare_geometry(
+    values: NDArray[np.float64], offsets: NDArray[np.int64], columns: list[int]
+) -> tuple[
+    NDArray[np.int64],
+    NDArray[np.int64],
+    NDArray[np.int64],
+    NDArray[np.int64],
+    NDArray[np.int64],
+    NDArray[np.float64],
+]: ...

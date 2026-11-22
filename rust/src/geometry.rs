@@ -1,0 +1,304 @@
+//! Gap-aware segment geometry and finite bounds.
+//!
+//! `values` is a row-major `[n_samples, n_states]` buffer. Only the selected `columns` matter: a
+//! sample is drawable when all of its selected coordinates are finite. Segments are maximal runs of
+//! drawable samples inside one trajectory, in input order. Runs of length one (isolated points) are
+//! kept so callers can draw them as markers instead of silently dropping data.
+
+use crate::trajectory::ranges;
+
+/// Segment table and per-trajectory missingness counts.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Segments {
+    /// Global start row of each segment (inclusive).
+    pub start: Vec<i64>,
+    /// Global stop row of each segment (exclusive).
+    pub stop: Vec<i64>,
+    /// Owning trajectory of each segment.
+    pub trajectory: Vec<i64>,
+    /// Per trajectory: samples with at least one NaN selected coordinate.
+    pub nan_samples: Vec<i64>,
+    /// Per trajectory: samples with a ±inf (and no NaN) selected coordinate.
+    pub inf_samples: Vec<i64>,
+}
+
+/// Invalid geometry request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GeometryError {
+    /// `values.len()` is not `n_samples * n_states` for the offsets given.
+    Shape,
+    /// A selected column index is `>= n_states`.
+    Column(usize),
+}
+
+fn check(values: &[f64], n_states: usize, columns: &[usize]) -> Result<(), GeometryError> {
+    if n_states == 0 || values.len() % n_states != 0 {
+        return Err(GeometryError::Shape);
+    }
+    if let Some(&bad) = columns.iter().find(|&&c| c >= n_states) {
+        return Err(GeometryError::Column(bad));
+    }
+    Ok(())
+}
+
+/// Split every trajectory into maximal runs of samples whose selected coordinates are finite.
+///
+/// `offsets` must already be validated (see [`crate::trajectory::validate_offsets`]).
+pub fn segments(
+    values: &[f64],
+    n_states: usize,
+    offsets: &[i64],
+    columns: &[usize],
+) -> Result<Segments, GeometryError> {
+    check(values, n_states, columns)?;
+    if offsets.last().map(|&n| n as usize) != Some(values.len() / n_states) {
+        return Err(GeometryError::Shape);
+    }
+    let n_traj = offsets.len().saturating_sub(1);
+    let mut out = Segments {
+        nan_samples: vec![0; n_traj],
+        inf_samples: vec![0; n_traj],
+        ..Segments::default()
+    };
+    for (j, start, stop) in ranges(offsets) {
+        let mut run_start: Option<usize> = None;
+        for row in start..stop {
+            let sample = &values[row * n_states..(row + 1) * n_states];
+            let mut has_nan = false;
+            let mut has_inf = false;
+            for &c in columns {
+                let v = sample[c];
+                has_nan |= v.is_nan();
+                has_inf |= v.is_infinite();
+            }
+            if has_nan {
+                out.nan_samples[j] += 1;
+            } else if has_inf {
+                out.inf_samples[j] += 1;
+            }
+            match (has_nan || has_inf, run_start) {
+                (false, None) => run_start = Some(row),
+                (true, Some(a)) => {
+                    out.push(j, a, row);
+                    run_start = None;
+                }
+                _ => {}
+            }
+        }
+        if let Some(a) = run_start {
+            out.push(j, a, stop);
+        }
+    }
+    Ok(out)
+}
+
+impl Segments {
+    fn push(&mut self, trajectory: usize, start: usize, stop: usize) {
+        self.trajectory.push(trajectory as i64);
+        self.start.push(start as i64);
+        self.stop.push(stop as i64);
+    }
+}
+
+/// Min/max over finite values of each selected column (`(NaN, NaN)` if a column has none).
+pub fn finite_bounds(
+    values: &[f64],
+    n_states: usize,
+    columns: &[usize],
+) -> Result<Vec<(f64, f64)>, GeometryError> {
+    check(values, n_states, columns)?;
+    let mut bounds = vec![(f64::INFINITY, f64::NEG_INFINITY); columns.len()];
+    for sample in values.chunks_exact(n_states) {
+        for (b, &c) in bounds.iter_mut().zip(columns) {
+            let v = sample[c];
+            if v.is_finite() {
+                b.0 = b.0.min(v);
+                b.1 = b.1.max(v);
+            }
+        }
+    }
+    Ok(bounds
+        .into_iter()
+        .map(|(lo, hi)| {
+            if lo > hi {
+                (f64::NAN, f64::NAN)
+            } else {
+                (lo, hi)
+            }
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NAN: f64 = f64::NAN;
+    const INF: f64 = f64::INFINITY;
+
+    /// Two-state rows from (x, y) pairs.
+    fn rows(pairs: &[(f64, f64)]) -> Vec<f64> {
+        pairs.iter().flat_map(|&(x, y)| [x, y]).collect()
+    }
+
+    fn spans(s: &Segments) -> Vec<(i64, i64, i64)> {
+        (0..s.start.len())
+            .map(|i| (s.trajectory[i], s.start[i], s.stop[i]))
+            .collect()
+    }
+
+    #[test]
+    fn contiguous_finite_is_one_segment() {
+        let v = rows(&[(0.0, 0.0), (1.0, 1.0), (2.0, 0.5)]);
+        let s = segments(&v, 2, &[0, 3], &[0, 1]).unwrap();
+        assert_eq!(spans(&s), vec![(0, 0, 3)]);
+        assert_eq!((s.nan_samples, s.inf_samples), (vec![0], vec![0]));
+    }
+
+    #[test]
+    fn nan_splits_segment_like_gap_fixture() {
+        // Mirrors examples/phase_with_gaps.csv: 21 rows, x is NaN at rows 8, 9, 10.
+        let pairs: Vec<(f64, f64)> = (0..21)
+            .map(|k| (if (8..=10).contains(&k) { NAN } else { k as f64 }, 1.0))
+            .collect();
+        let s = segments(&rows(&pairs), 2, &[0, 21], &[0, 1]).unwrap();
+        assert_eq!(spans(&s), vec![(0, 0, 8), (0, 11, 21)]);
+        assert_eq!(s.nan_samples, vec![3]);
+    }
+
+    #[test]
+    fn isolated_point_is_singleton() {
+        let v = rows(&[(0.0, 0.0), (NAN, 0.0), (2.0, 2.0), (NAN, 0.0), (4.0, 4.0)]);
+        let s = segments(&v, 2, &[0, 5], &[0, 1]).unwrap();
+        assert_eq!(spans(&s), vec![(0, 0, 1), (0, 2, 3), (0, 4, 5)]);
+    }
+
+    #[test]
+    fn segments_never_cross_trajectories() {
+        let v = rows(&[(0.0, 0.0), (1.0, 1.0), (5.0, 5.0), (6.0, 6.0)]);
+        let s = segments(&v, 2, &[0, 2, 4], &[0, 1]).unwrap();
+        assert_eq!(spans(&s), vec![(0, 0, 2), (1, 2, 4)]);
+        assert_eq!(s.nan_samples, vec![0, 0]);
+    }
+
+    #[test]
+    fn segments_follow_input_order() {
+        // Values deliberately non-monotone: no sorting by coordinate may happen.
+        let v = rows(&[(3.0, 0.0), (1.0, 9.0), (2.0, -4.0)]);
+        let s = segments(&v, 2, &[0, 3], &[1, 0]).unwrap();
+        assert_eq!(spans(&s), vec![(0, 0, 3)]);
+    }
+
+    #[test]
+    fn unselected_nan_column_ignored() {
+        let v = vec![0.0, 0.0, NAN, 1.0, 1.0, NAN];
+        let s = segments(&v, 3, &[0, 2], &[0, 1]).unwrap();
+        assert_eq!(spans(&s), vec![(0, 0, 2)]);
+        assert_eq!(s.nan_samples, vec![0]);
+    }
+
+    #[test]
+    fn leading_and_trailing_gaps() {
+        let v = rows(&[(NAN, 0.0), (1.0, 1.0), (2.0, 2.0), (0.0, INF)]);
+        let s = segments(&v, 2, &[0, 4], &[0, 1]).unwrap();
+        assert_eq!(spans(&s), vec![(0, 1, 3)]);
+        assert_eq!((s.nan_samples, s.inf_samples), (vec![1], vec![1]));
+    }
+
+    #[test]
+    fn all_nan_trajectory_has_no_segments() {
+        let v = rows(&[(NAN, 0.0), (NAN, 1.0), (1.0, 1.0), (2.0, 2.0)]);
+        let s = segments(&v, 2, &[0, 2, 4], &[0, 1]).unwrap();
+        assert_eq!(spans(&s), vec![(1, 2, 4)]);
+        assert_eq!(s.nan_samples, vec![2, 0]);
+    }
+
+    #[test]
+    fn inf_counted_separately_and_nan_wins() {
+        let v = rows(&[(INF, 0.0), (-INF, NAN), (0.0, 0.0)]);
+        let s = segments(&v, 2, &[0, 3], &[0, 1]).unwrap();
+        assert_eq!(spans(&s), vec![(0, 2, 3)]);
+        assert_eq!((s.nan_samples, s.inf_samples), (vec![1], vec![1]));
+    }
+
+    #[test]
+    fn rejects_column_out_of_range() {
+        let v = rows(&[(0.0, 0.0)]);
+        assert_eq!(
+            segments(&v, 2, &[0, 1], &[0, 2]),
+            Err(GeometryError::Column(2))
+        );
+        assert_eq!(finite_bounds(&v, 2, &[5]), Err(GeometryError::Column(5)));
+    }
+
+    #[test]
+    fn rejects_bad_shape() {
+        assert_eq!(
+            segments(&[0.0, 1.0, 2.0], 2, &[0, 1], &[0]),
+            Err(GeometryError::Shape)
+        );
+        assert_eq!(finite_bounds(&[], 0, &[]), Err(GeometryError::Shape));
+    }
+
+    #[test]
+    fn bounds_ignore_nonfinite() {
+        let v = rows(&[(NAN, -2.0), (1.0, INF), (-3.0, 5.0)]);
+        assert_eq!(
+            finite_bounds(&v, 2, &[0, 1]).unwrap(),
+            vec![(-3.0, 1.0), (-2.0, 5.0)]
+        );
+    }
+
+    #[test]
+    fn bounds_constant_column() {
+        let v = rows(&[(4.0, 1.0), (4.0, 2.0)]);
+        assert_eq!(finite_bounds(&v, 2, &[0]).unwrap(), vec![(4.0, 4.0)]);
+    }
+
+    #[test]
+    fn bounds_of_all_nan_column_are_nan() {
+        let v = rows(&[(NAN, 1.0)]);
+        let b = finite_bounds(&v, 2, &[0]).unwrap();
+        assert!(b[0].0.is_nan() && b[0].1.is_nan());
+    }
+
+    #[test]
+    fn huge_and_tiny_magnitudes_preserved() {
+        let v = rows(&[(1e-300, -1e300), (f64::MAX, f64::MIN_POSITIVE)]);
+        assert_eq!(
+            finite_bounds(&v, 2, &[0, 1]).unwrap(),
+            vec![(1e-300, f64::MAX), (-1e300, f64::MIN_POSITIVE)]
+        );
+    }
+
+    proptest::proptest! {
+        /// Invariant: segments cover exactly the drawable samples, never overlap, stay in order
+        /// and inside their trajectory.
+        #[test]
+        fn segments_cover_exactly_the_drawable_samples(
+            mask in proptest::collection::vec(proptest::bool::weighted(0.8), 1..300),
+            cut in proptest::collection::btree_set(1usize..300, 0..5),
+        ) {
+            let n = mask.len();
+            let v: Vec<f64> = mask.iter().enumerate()
+                .flat_map(|(i, &ok)| [if ok { i as f64 } else { NAN }, 0.0])
+                .collect();
+            let mut offsets = vec![0i64];
+            offsets.extend(cut.iter().filter(|&&c| c < n).map(|&c| c as i64));
+            offsets.push(n as i64);
+            let s = segments(&v, 2, &offsets, &[0, 1]).unwrap();
+            let mut covered = vec![false; n];
+            let mut last_stop = 0i64;
+            for i in 0..s.start.len() {
+                let (j, a, b) = (s.trajectory[i] as usize, s.start[i], s.stop[i]);
+                proptest::prop_assert!(a < b && a >= last_stop);
+                proptest::prop_assert!(a >= offsets[j] && b <= offsets[j + 1]);
+                for r in a..b { covered[r as usize] = true; }
+                last_stop = b;
+            }
+            proptest::prop_assert_eq!(covered, mask.clone());
+            let nan_total: i64 = s.nan_samples.iter().sum();
+            proptest::prop_assert_eq!(nan_total as usize, mask.iter().filter(|m| !**m).count());
+        }
+    }
+}

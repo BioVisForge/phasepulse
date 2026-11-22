@@ -4,10 +4,11 @@
 //! NumPy slices (no copy); the GIL is released while Rust scans them; outputs are small owned
 //! vectors (O(segments) or O(trajectories), never O(samples)).
 
-use numpy::PyReadonlyArray1;
+use numpy::{IntoPyArray, PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
+use crate::geometry::{self, GeometryError};
 use crate::trajectory::{self, TimeErrorKind};
 
 fn contiguous<'a, T: numpy::Element>(
@@ -42,9 +43,61 @@ fn validate_time(
     }))
 }
 
+type Geometry<'py> = (
+    Bound<'py, PyArray1<i64>>,
+    Bound<'py, PyArray1<i64>>,
+    Bound<'py, PyArray1<i64>>,
+    Bound<'py, PyArray1<i64>>,
+    Bound<'py, PyArray1<i64>>,
+    Bound<'py, PyArray2<f64>>,
+);
+
+/// Gap-aware segments and finite bounds for the selected columns, in one call.
+///
+/// Returns `(start, stop, trajectory, nan_samples, inf_samples, bounds[k, 2])`.
+/// `offsets` must already have been validated by `validate_time`.
+#[pyfunction]
+fn prepare_geometry<'py>(
+    py: Python<'py>,
+    values: PyReadonlyArray2<'py, f64>,
+    offsets: PyReadonlyArray1<'py, i64>,
+    columns: Vec<usize>,
+) -> PyResult<Geometry<'py>> {
+    let n_states = values.as_array().ncols();
+    let data = values
+        .as_slice()
+        .map_err(|_| PyValueError::new_err("values must be a C-contiguous 2D array"))?;
+    let offsets = contiguous(&offsets, "offsets")?;
+    let result = py.detach(|| {
+        let segs = geometry::segments(data, n_states, offsets, &columns)?;
+        let bounds = geometry::finite_bounds(data, n_states, &columns)?;
+        Ok::<_, GeometryError>((segs, bounds))
+    });
+    let (segs, bounds) = result.map_err(|e| match e {
+        GeometryError::Column(c) => {
+            PyValueError::new_err(format!("column {c} is out of range for {n_states} states"))
+        }
+        GeometryError::Shape => {
+            PyValueError::new_err("values shape does not match the trajectory offsets")
+        }
+    })?;
+    let flat: Vec<f64> = bounds.iter().flat_map(|&(lo, hi)| [lo, hi]).collect();
+    let bounds = numpy::ndarray::Array2::from_shape_vec((columns.len(), 2), flat)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    Ok((
+        segs.start.into_pyarray(py),
+        segs.stop.into_pyarray(py),
+        segs.trajectory.into_pyarray(py),
+        segs.nan_samples.into_pyarray(py),
+        segs.inf_samples.into_pyarray(py),
+        bounds.into_pyarray(py),
+    ))
+}
+
 #[pymodule]
 fn _rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_function(wrap_pyfunction!(validate_time, module)?)?;
+    module.add_function(wrap_pyfunction!(prepare_geometry, module)?)?;
     Ok(())
 }

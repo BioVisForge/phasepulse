@@ -5,6 +5,7 @@ Callers pass C-contiguous ``float64``/``int64`` arrays; the native side borrows 
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -37,3 +38,26 @@ def validate_time(time: NDArray[np.float64], offsets: NDArray[np.int64]) -> Time
     """Return the first time violation, or ``None`` if every trajectory's time is valid."""
     issue = _rust.validate_time(time, offsets)
     return None if issue is None else TimeIssue(*issue)
+
+
+@dataclass(frozen=True)
+class RawGeometry:
+    """Native segmentation result for a column selection.
+
+    Segment ``i`` covers global rows ``start[i]:stop[i]`` of trajectory ``trajectory[i]``.
+    ``bounds`` has shape ``(k, 2)``: finite ``(min, max)`` per selected column, NaN if none.
+    """
+
+    start: NDArray[np.int64]
+    stop: NDArray[np.int64]
+    trajectory: NDArray[np.int64]
+    nan_samples: NDArray[np.int64]
+    inf_samples: NDArray[np.int64]
+    bounds: NDArray[np.float64]
+
+
+def prepare_geometry(
+    values: NDArray[np.float64], offsets: NDArray[np.int64], columns: Sequence[int]
+) -> RawGeometry:
+    """Split trajectories at nonfinite selected coordinates and scan finite bounds (one native call)."""
+    return RawGeometry(*_rust.prepare_geometry(values, offsets, [int(c) for c in columns]))

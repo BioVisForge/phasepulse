@@ -3,6 +3,7 @@
 //! Pure-Rust modules (`trajectory`, `geometry`) have no PyO3 types; `python` is the only
 //! boundary module.
 
+pub mod geometry;
 pub mod trajectory;
 
 #[cfg(not(test))]

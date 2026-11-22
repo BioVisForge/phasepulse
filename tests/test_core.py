@@ -37,3 +37,27 @@ def test_validate_time_bad_offsets() -> None:
 def test_validate_time_rejects_wrong_dtype() -> None:
     with pytest.raises(TypeError):
         _core.validate_time(np.array([0, 1], dtype=np.int32), offs(0, 2))  # type: ignore[arg-type]
+
+
+def test_prepare_geometry_gap_fixture() -> None:
+    # Same shape as examples/phase_with_gaps.csv: x is NaN in rows 8-10.
+    x = np.arange(21, dtype=np.float64)
+    x[8:11] = np.nan
+    values = np.column_stack([x, np.ones(21)])
+    raw = _core.prepare_geometry(values, offs(0, 21), [0, 1])
+    assert raw.start.tolist() == [0, 11]
+    assert raw.stop.tolist() == [8, 21]
+    assert raw.trajectory.tolist() == [0, 0]
+    assert raw.nan_samples.tolist() == [3]
+    assert raw.inf_samples.tolist() == [0]
+    assert raw.bounds.tolist() == [[0.0, 20.0], [1.0, 1.0]]
+
+
+def test_prepare_geometry_column_out_of_range() -> None:
+    with pytest.raises(ValueError, match="column 5"):
+        _core.prepare_geometry(np.zeros((2, 2)), offs(0, 2), [0, 5])
+
+
+def test_prepare_geometry_requires_2d_contiguous() -> None:
+    with pytest.raises(ValueError, match="C-contiguous"):
+        _core.prepare_geometry(np.zeros((3, 4))[:, ::2], offs(0, 3), [0, 1])
