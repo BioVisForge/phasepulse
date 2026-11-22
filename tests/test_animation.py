@@ -439,3 +439,22 @@ def test_final_frame_equals_static_plot_without_markers(orbit_csv: Path) -> None
     last = list(frame_states(ts, geom, plan_frames(ts, fps=10.0, n_frames=4)))[-1]
     scene.show_window(segments=last.segments, lo=last.lo, hi=last.hi, ended=last.ended)
     np.testing.assert_array_equal(rgba(static), rgba(scene.figure))
+
+
+def test_ended_trajectory_with_trail_stays_frozen() -> None:
+    # 'short' ends at t=4; with trail 2 it must keep showing 2 < t <= 4 for every later frame,
+    # not keep sliding its window (which would make an ended trajectory shrink and vanish).
+    short = np.column_stack([np.arange(5.0), np.zeros(5)])
+    long = np.column_stack([np.arange(11.0), np.ones(11)])
+    ts = TrajectorySet.from_trajectories(
+        [("short", np.arange(5.0), short), ("long", np.arange(11.0), long)], states=["x", "y"]
+    )
+    geom = prepare(ts, ("x", "y"))
+    states = list(frame_states(ts, geom, plan_frames(ts, fps=1.0, n_frames=11), trail=2.0))
+    at_end = states[4]
+    assert at_end.segments[0] == [(3, 5)]
+    for later in states[5:]:
+        assert later.ended[0]
+        assert later.segments[0] == at_end.segments[0]
+        assert later.lo[0] == at_end.lo[0] and later.hi[0] == at_end.hi[0]
+    assert states[10].segments[1] == [(14, 16)]  # the running trajectory still slides: 8 < t <= 10

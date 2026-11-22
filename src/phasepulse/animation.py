@@ -145,20 +145,35 @@ def frame_states(
 ) -> Iterator[FrameState]:
     """Yield the state of every frame (lazily; one native clip call per frame).
 
-    The cursors of all frames come from one native call. With ``trail``, a trajectory shows only
-    samples with ``time - trail < t <= time``.
+    The cursors of all frames come from one native call. With ``trail``, a running trajectory shows
+    only samples with ``time - trail < t <= time``; an ended trajectory stays frozen with the window
+    it had at its last sample.
     """
     span = _check_trail(trail)
     cursors = sample_cursor(ts, plan.times)
-    lowers = sample_cursor(ts, plan.times - span) + 1 if span is not None else None
     starts = ts.offsets[:-1]
     t_last = ts.time[ts.offsets[1:] - 1]
+    lowers = frozen_lowers = None
+    if span is not None:
+        lowers = sample_cursor(ts, plan.times - span) + 1
+        # An ended trajectory keeps the trail window it had at its own last sample (frozen).
+        frozen_lowers = np.array(
+            [
+                np.searchsorted(ts.time[ts.trajectory_slice(j)], t_last[j] - span, side="right")
+                for j in range(ts.n_trajectories)
+            ],
+            dtype=np.int64,
+        )
     raw = geom.raw
     n_traj = ts.n_trajectories
     for f, time in enumerate(plan.times.tolist()):
         cursor = cursors[f]
+        ended = time >= t_last
         hi = (starts + cursor + 1).astype(np.int64)
-        lo = (starts + (lowers[f] if lowers is not None else 0)).astype(np.int64)
+        lower: NDArray[np.int64] | int = 0
+        if lowers is not None and frozen_lowers is not None:
+            lower = np.where(ended, frozen_lowers, lowers[f])
+        lo = (starts + lower).astype(np.int64)
         clipped = _core.clip_segments(raw.start, raw.stop, raw.trajectory, lo, hi)
         bounds = np.searchsorted(clipped.trajectory, np.arange(n_traj + 1))
         a_list, b_list = clipped.start.tolist(), clipped.stop.tolist()
@@ -172,7 +187,7 @@ def frame_states(
             )
             for j in range(n_traj)
         ]
-        yield FrameState(f, time, cursor, lo, hi, time >= t_last, segments)
+        yield FrameState(f, time, cursor, lo, hi, ended, segments)
 
 
 def time_text(time: float, unit: str | None) -> str:

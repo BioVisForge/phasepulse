@@ -46,10 +46,10 @@ user authorization).
 | 13 | pandas/xarray adapters (lazy) | M1 | S3 | 8 | tested (`docs/reports/milestone-01-core-and-inputs.md`) |
 | 14 | SciPy `OdeResult` + JAX host-copy adapters | M1 | S3 | 12 | SciPy tested; JAX **experimental** (real-JAX tests pass locally; optional CI job not yet run) |
 | 15 | Julia/Rust file-exchange recipes + example files | M1 | S3 | 12 | tested (`docs/reports/milestone-01-core-and-inputs.md`) — executed |
-| 16 | Rust time cursor + windowed segments | M2 anim | S4 | 7 | cursor **tested** (`docs/reports/round-02-fixes-and-time-cursor.md`); windowed segments planned |
-| 17 | Streaming FFmpeg/GIF encoder, bounded memory | M2 | S5 | 16 | planned |
-| 18 | `animate_phase` + CLI `animate` | M2 | S5 | 17 | planned |
-| 19 | Optional Plotly HTML viewer | M2 | S6 | 9 | planned (deferrable) |
+| 16 | Rust time cursor + windowed segments | M2 anim | S4 | 7 | tested: cursor (round 2), `clip_segments` (`docs/reports/round-03/README.md`) |
+| 17 | Streaming FFmpeg/GIF encoder, bounded memory | M2 | S5 | 16 | tested: MP4 streams (bounded); **GIF buffers frames (Pillow) — disclosed, not bounded** (`docs/reports/round-03/README.md`) |
+| 18 | `animate_phase` + CLI `animate` | M2 | S5 | 17 | tested (`docs/reports/round-03/README.md`) |
+| 19 | Optional Plotly HTML viewer | M2 | S6 | 9 | **deferred** (not started; optional per PROMPTS/02) |
 | 20 | Fidelity-aware decimation | M3 perf/brand | S7 | 16 | planned |
 | 21 | Benchmark harness + report | M3 | S8 | 18, 20 | planned |
 | 22 | Original logo set + favicons (flat style decided) | M3 | S9 | 1, brand palette | planned (palette later; not blocking) |
