@@ -148,9 +148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 metadata=not args.no_metadata,
                 **common,
             )
-            print(result.output)
-            if result.metadata_path is not None:
-                print(result.metadata_path)
+            print(json.dumps(result.to_dict(), indent=2, allow_nan=False))
         elif args.command == "animate":
             anim = animate_phase(
                 args.input,
@@ -172,9 +170,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 metadata=not args.no_metadata,
                 **common,
             )
-            print(anim.output)
-            if anim.metadata_path is not None:
-                print(anim.metadata_path)
+            print(json.dumps(anim.to_dict(), indent=2, allow_nan=False))
         else:
             print(json.dumps(validate_trajectories(args.input, **common), indent=2))
     except (PhasePulseError, OSError) as error:

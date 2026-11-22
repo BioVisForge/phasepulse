@@ -111,3 +111,29 @@ def write_metadata(path: Path, metadata: dict[str, Any]) -> Path:
     """Write strict JSON (no NaN literals) and return the path."""
     path.write_text(json.dumps(metadata, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return path
+
+
+def summary(metadata: dict[str, Any]) -> dict[str, Any]:
+    """Compact, JSON-ready summary derived **only** from ``metadata`` (the sidecar's content).
+
+    Used by ``PlotResult.to_dict`` / ``AnimationResult.to_dict`` and the CLI, so the printed JSON
+    can never disagree with the sidecar.
+    """
+    out: dict[str, Any] = {
+        "format": metadata["render"]["format"],
+        "axes": metadata["axes"],
+        "units": metadata["units"],
+        "time_unit": metadata["time_unit"],
+        "n_trajectories": metadata["input"]["n_trajectories"],
+        "n_samples": metadata["input"]["n_samples"],
+        "trajectories": [
+            {k: t[k] for k in ("id", "n_samples", "n_segments", "nan_samples", "inf_samples")}
+            for t in metadata["trajectories"]
+        ],
+        "transformations": metadata["transformations"],
+    }
+    animation = metadata.get("animation")
+    if animation is not None:
+        for key in ("fps", "n_frames", "duration_s", "time_range", "encoder"):
+            out[key] = animation[key]
+    return out

@@ -32,7 +32,7 @@ from .encode import (
 )
 from .errors import InputError
 from .geometry import Axis, PreparedGeometry, prepare
-from .metadata import build_metadata, sidecar_path, write_metadata
+from .metadata import build_metadata, sidecar_path, summary, write_metadata
 from .model import TrajectorySet
 from .output import OutputSet, output_error, staged_path
 from .render import DEFAULT_AZIM, DEFAULT_ELEV, PhaseScene, _fidelity_rc
@@ -247,6 +247,14 @@ class AnimationResult:
     output: Path
     metadata_path: Path | None
     metadata: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready summary built from :attr:`metadata` (the same source as the sidecar)."""
+        return {
+            "output": str(self.output),
+            "metadata_path": None if self.metadata_path is None else str(self.metadata_path),
+            **summary(self.metadata),
+        }
 
 
 def check_animation_output(output: Path) -> None:
