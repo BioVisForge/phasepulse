@@ -34,3 +34,7 @@ class PhasePulseWarning(UserWarning):
 
 class EncoderNotFoundError(PhasePulseError):
     """A required media encoder (e.g. the ffmpeg executable) is not available."""
+
+
+class OutputError(PhasePulseError, OSError):
+    """An output file could not be written; nothing partial was left behind."""

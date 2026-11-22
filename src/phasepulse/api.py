@@ -15,6 +15,7 @@ from .geometry import Axis, PreparedGeometry, prepare
 from .io import read_csv
 from .metadata import build_metadata, sidecar_path, write_metadata
 from .model import TrajectorySet
+from .output import OutputSet
 from .render import (
     DEFAULT_AZIM,
     DEFAULT_ELEV,
@@ -182,7 +183,6 @@ def plot_phase(
         elev=elev,
         azim=azim,
     )
-    save_figure(fig, out)
     meta = build_metadata(
         ts,
         geom,
@@ -200,7 +200,12 @@ def plot_phase(
             azim=azim,
         ),
     )
-    meta_path = write_metadata(sidecar_path(out), meta) if metadata else None
+    meta_path = sidecar_path(out) if metadata else None
+    with OutputSet() as outputs:
+        outputs.stage(out, lambda tmp: save_figure(fig, tmp, suffix=out.suffix), "figure")
+        if meta_path is not None:
+            outputs.stage(meta_path, lambda tmp: write_metadata(tmp, meta), "metadata")
+        outputs.publish()
     return PlotResult(output=out, metadata_path=meta_path, metadata=meta)
 
 

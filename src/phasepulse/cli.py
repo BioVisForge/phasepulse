@@ -1,6 +1,7 @@
 """Command-line interface: ``phasepulse plot``, ``phasepulse animate`` and ``phasepulse validate``.
 
-Exit codes: 0 success; 2 invalid input or usage (one-line message on stderr, no traceback).
+Exit codes: 0 success; 2 invalid input, usage, or an operating-system error reading input or writing
+output (one-line message on stderr, no traceback).
 Unexpected internal errors propagate with a traceback so they can be reported.
 """
 
@@ -176,7 +177,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(anim.metadata_path)
         else:
             print(json.dumps(validate_trajectories(args.input, **common), indent=2))
-    except PhasePulseError as error:
+    except (PhasePulseError, OSError) as error:
         print(f"phasepulse: error: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
     return 0

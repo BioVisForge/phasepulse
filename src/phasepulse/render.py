@@ -429,10 +429,11 @@ def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = Fa
     )
 
 
-def save_figure(fig: Figure, output: Path) -> None:
-    """Save deterministically; format follows the suffix (``.svg``, ``.png`` or ``.pdf``)."""
+def save_figure(fig: Figure, output: Path, *, suffix: str | None = None) -> None:
+    """Save deterministically; format from ``suffix`` (default: the path's own suffix)."""
+    ext = (suffix or output.suffix).lower()
     with _fidelity_rc():
-        fig.savefig(output, metadata=_SAVE_METADATA[output.suffix.lower()])
+        fig.savefig(output, format=ext.lstrip("."), metadata=_SAVE_METADATA[ext])
 
 
 def check_output(output: Path) -> None:

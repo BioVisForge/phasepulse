@@ -34,6 +34,7 @@ from .errors import InputError
 from .geometry import Axis, PreparedGeometry, prepare
 from .metadata import build_metadata, sidecar_path, write_metadata
 from .model import TrajectorySet
+from .output import OutputSet, output_error, staged_path
 from .render import DEFAULT_AZIM, DEFAULT_ELEV, PhaseScene, _fidelity_rc
 from .timeline import sample_cursor
 
@@ -322,21 +323,28 @@ def animate_phase(
         ts, geom, title=title, show_markers=show_markers, equal_aspect=equal_aspect,
         figsize=figsize, dpi=dpi, elev=elev, azim=azim, head=head, time_label=time_label,
     )  # fmt: skip
+    media = staged_path(out)
     sink: FrameSink | None = None
     try:
         if out.suffix.lower() == ".gif":
             # One fixed palette for all frames, taken from the final (most complete) frame.
-            sink = GifSink(out, plan.fps, _final_frame(ts, geom, plan, trail, scene))
+            sink = GifSink(media, plan.fps, _final_frame(ts, geom, plan, trail, scene))
         states_iter = frame_states(ts, geom, plan, trail=trail)
         for frame in render_frames(scene, states_iter, time_unit=ts.time_unit):
             if sink is None:
-                sink = Mp4Sink(out, plan.fps, frame.shape[1], frame.shape[0])
+                sink = Mp4Sink(media, plan.fps, frame.shape[1], frame.shape[0])
             sink.write(frame)
         assert sink is not None
         encoder = sink.close()
+    except OSError as error:
+        if sink is not None:
+            sink.abort()
+        media.unlink(missing_ok=True)
+        raise output_error("animation", out, error) from error
     except BaseException:
         if sink is not None:
             sink.abort()
+        media.unlink(missing_ok=True)
         raise
 
     meta = build_metadata(
@@ -350,7 +358,12 @@ def animate_phase(
         ),
     )  # fmt: skip
     meta["animation"] = _animation_metadata(ts, plan, trail=trail, head=head, encoder=encoder)
-    meta_path = write_metadata(sidecar_path(out), meta) if metadata else None
+    meta_path = sidecar_path(out) if metadata else None
+    with OutputSet() as outputs:
+        outputs.adopt(media, out, "animation")
+        if meta_path is not None:
+            outputs.stage(meta_path, lambda tmp: write_metadata(tmp, meta), "metadata")
+        outputs.publish()
     return AnimationResult(output=out, metadata_path=meta_path, metadata=meta)
 
 

@@ -1,13 +1,13 @@
 """Frame sinks: GIF via Pillow, MP4 via an ffmpeg pipe.
 
-Files are written to a temporary name next to the target and renamed only on success, so a failed
-or interrupted encode never leaves a partial output. There is no silent format fallback.
+A sink writes only to the path it is given; callers pass a staged temporary path and publish it
+with :class:`phasepulse.output.OutputSet`, so a failed or interrupted encode never leaves a
+partial output. There is no silent format fallback.
 """
 
 from __future__ import annotations
 
 import contextlib
-import os
 import shutil
 import subprocess
 import tempfile
@@ -53,10 +53,6 @@ def require_ffmpeg() -> str:
     return path
 
 
-def _partial(path: Path) -> Path:
-    return path.with_name(f".{path.name}.partial")
-
-
 class GifSink:
     """GIF through Pillow with one fixed palette for every frame.
 
@@ -82,13 +78,12 @@ class GifSink:
         self._frames.append(rgb.quantize(palette=self._palette, dither=self._image.Dither.NONE))
 
     def close(self) -> dict[str, Any]:
-        """Write the GIF atomically and return encoder facts."""
+        """Write the GIF to this sink's path and return encoder facts."""
         if not self._frames:
             raise RenderError("no frames were rendered")
-        tmp = _partial(self.path)
         try:
             self._frames[0].save(
-                tmp,
+                self.path,
                 format="GIF",
                 save_all=True,
                 append_images=self._frames[1:],
@@ -96,11 +91,12 @@ class GifSink:
                 loop=0,
                 optimize=False,
             )
-            with self._image.open(tmp) as written:
+            with self._image.open(self.path) as written:
                 frames_in_file = int(getattr(written, "n_frames", 1))
-            os.replace(tmp, self.path)
+        except BaseException:
+            self.path.unlink(missing_ok=True)
+            raise
         finally:
-            tmp.unlink(missing_ok=True)
             self._frames.clear()
         import PIL
 
@@ -122,7 +118,7 @@ class GifSink:
     def abort(self) -> None:
         """Drop buffered frames and any partial file."""
         self._frames.clear()
-        _partial(self.path).unlink(missing_ok=True)
+        self.path.unlink(missing_ok=True)
 
 
 class Mp4Sink:
@@ -136,7 +132,6 @@ class Mp4Sink:
             [exe, "-version"], capture_output=True, text=True, check=False
         ).stdout.splitlines()[:1]
         rate = Fraction(fps).limit_denominator(100000)
-        self._tmp = _partial(self.path)
         # Lives as long as the encoder process; closed in close()/abort().
         self._log: IO[bytes] = tempfile.TemporaryFile()  # noqa: SIM115
         cmd = [
@@ -146,7 +141,7 @@ class Mp4Sink:
             "-vf", f"pad={self.padded[0]}:{self.padded[1]}:0:0:white",
             "-c:v", "libx264", "-preset", MP4_PRESET, "-crf", str(MP4_CRF), "-pix_fmt", "yuv420p",
             "-fflags", "+bitexact", "-flags:v", "+bitexact", "-map_metadata", "-1",
-            "-movflags", "+faststart", "-f", "mp4", str(self._tmp),
+            "-movflags", "+faststart", "-f", "mp4", str(self.path),
         ]  # fmt: skip
         # Recorded verbatim in the metadata, with the temporary output path as a placeholder.
         self.args = [*cmd[1:-1], "<output>"]
@@ -170,7 +165,7 @@ class Mp4Sink:
             raise RenderError(f"ffmpeg stopped accepting frames: {message}") from None
 
     def close(self) -> dict[str, Any]:
-        """Finish encoding, check ffmpeg's exit status and move the file into place."""
+        """Finish encoding and check ffmpeg's exit status (the file stays at this sink's path)."""
         assert self._proc.stdin is not None
         self._proc.stdin.close()
         code = self._proc.wait()
@@ -178,7 +173,6 @@ class Mp4Sink:
             message = self._stderr()
             self.abort()
             raise RenderError(f"ffmpeg failed with exit code {code}: {message}")
-        os.replace(self._tmp, self.path)
         self._log.close()
         return {
             "format": "mp4",
@@ -207,5 +201,5 @@ class Mp4Sink:
         if self._proc.poll() is None:
             self._proc.kill()
             self._proc.wait()
-        self._tmp.unlink(missing_ok=True)
+        self.path.unlink(missing_ok=True)
         self._log.close()
