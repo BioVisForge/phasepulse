@@ -116,3 +116,16 @@ Logo production is Milestone 3 (`PROMPTS/03_PERFORMANCE_AND_BRAND.md`).
 
 The name remains **provisional**. Rust crate is `publish = false` (MatriPulse precedent), so only the
 PyPI name matters for release.
+
+## 7. Badge, README and CLI-wording policy (2026-11-23)
+
+- **Badges:** none until each target exists (CI workflow run, published docs, PyPI release). Then
+  CI, Docs, PyPI, Python, License, in that order: the set the two siblings share. Badges point at
+  `BioVisForge/phasepulse` only. MatriPulse's `bibymaths/...` targets are a sibling inconsistency.
+- **README:** one-sentence product, status, verified install, minimal CLI + Python example, a real
+  generated preview, docs, license, citation. The **logo is not shown in the README** while it is
+  provisional (#28).
+- **CLI wording:** MatriPulse style. Short lower-case help strings ("validate input and print a JSON
+  report"), `--output/-o`, `--version`, one-line `phasepulse: error: <Type>: <message>`, exit 2.
+- **Docs navigation:** TopoPulse-style sections, listing only pages that exist with real content.
+  `site_url`/`repo_url` are left out until the site and repository are public.
