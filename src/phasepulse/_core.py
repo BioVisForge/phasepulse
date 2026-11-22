@@ -91,3 +91,34 @@ def clip_segments(
 ) -> ClippedSegments:
     """Clip segments to global row windows ``[lo[j], hi[j])`` per trajectory (one native call)."""
     return ClippedSegments(*_rust.clip_segments(start, stop, trajectory, lo, hi))
+
+
+@dataclass(frozen=True)
+class Decimation:
+    """Result of :func:`decimate`: kept global rows (ascending) and measured fidelity."""
+
+    kept: NDArray[np.int64]
+    vertices_before: int
+    vertices_after: int
+    max_deviation_px: float
+
+
+def decimate(
+    values: NDArray[np.float64],
+    seg_start: NDArray[np.int64],
+    seg_stop: NDArray[np.int64],
+    columns: tuple[int, int],
+    affine: Sequence[float],
+    tolerance_px: float,
+) -> Decimation:
+    """RDP in display pixels per run, keeping run ends and x/y extrema (one native call)."""
+    return Decimation(
+        *_rust.decimate(
+            values, seg_start, seg_stop, columns, [float(a) for a in affine], tolerance_px
+        )
+    )
+
+
+def borrowed_address(array: NDArray[np.float64]) -> int:
+    """Data address the native core sees for ``array`` (equal to NumPy's when nothing is copied)."""
+    return _rust._borrowed_address(array)

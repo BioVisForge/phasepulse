@@ -91,6 +91,9 @@ convention = "google"
 "tests/**/*.py" = ["D"]
 "examples/**/*.py" = ["D"]
 "tools/**/*.py" = ["D"]
+"scripts/**/*.py" = ["D"]
+"benchmarks/**/*.py" = ["D"]
+"docs/**/*.py" = ["D", "E501"]
 
 [tool.mypy]
 python_version = "3.11"

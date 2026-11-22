@@ -1,19 +1,24 @@
 # BioVisForge brand contract — evidence required
 
-**Status:** incomplete until genuine MatriPulse and TopoPulse source/assets are inspected.
+**Status:** evidence table filled 2026-11-23 from local, read-only sibling checkouts (MatriPulse `609073e` at `/home/abhinav/git/matripulse`, TopoPulse `4aef637` at `/home/abhinav/git/topopulse`). Full audit: `docs/decisions/brand-audit.md`. Where the siblings disagree, the cell says **INCONSISTENT** and PhasePulse makes no claim of parity on that property.
 
-Known from BioVisForge organization profile: organization name **BioVisForge**; descriptive slogan **Visualization tools for computational biology**; focus on open-source scientific visualizations, Python interface, Rust where justified, reproducibility and minimal glue code. This does NOT establish colors, fonts, exact logo shape, documentation sidebar or page layout.
+Known from BioVisForge organization profile: organization name **BioVisForge**; descriptive slogan **Vis## Source evidence table (filled; paths relative to each sibling repo)
 
-## Source evidence table to fill (do not invent)
+| Property | MatriPulse source/path | TopoPulse source/path | Agreement | PhasePulse convention (status) |
+|---|---|---|---|---|
+| Repo/version examined | `609073e`, `pyproject.toml` (version dynamic; Cargo `0.1.0`) | `4aef637`, `pyproject.toml` `version = "0.1.0"` | — | `0.1.0.dev0` |
+| Logo SVG/PNG master | `docs/assets/logo.svg` (hand SVG) + `logo.png` 1024², `logo-small.png` 256² via `scripts/generate_logo.py` | **no SVG master**; `docs/assets/logo.png`, `logo-light.png`, `logo-dark.png` (1254², raster only) | **INCONSISTENT** (vector vs raster; flat vs glossy) | original SVG masters `docs/assets/logo.svg`, `logo-dark.svg` + PNG exports via `scripts/generate_logo.py`, **flat** (user decision) — **PROVISIONAL** until #28 |
+| Light/dark palettes | logo: viridis cells + navy/teal gradient; docs: no palette block in `zensical.toml` | docs: indigo/teal light+dark palette in `zensical.toml`; logo: blue/cyan/red | **INCONSISTENT** — no shared palette | **UNKNOWN / pending user choice**; logo monochrome meanwhile; data palette Okabe–Ito kept separate (user decision) |
+| Wordmark/font family | no wordmark in the logo; README `# MatriPulse` | no wordmark in the logo; README `# TopoPulse` | agree: no wordmark | no wordmark; name in the README heading |
+| GitHub README header | `README.md`: centred `<img src="docs/assets/logo-small.png" width="160">`, then `# MatriPulse` | `README.md`: centred `<img src="docs/assets/logo.png" width="180">`, then `# TopoPulse` | **INCONSISTENT** width (160 vs 180) | centred logo, then `# PhasePulse`; width: **UNKNOWN suite standard**; logo not shown in the README until #28 |
+| Badges | `README.md`: CI/Docs/Coverage point at `bibymaths/matripulse`; PyPI badges for an unpublished project | `README.md`: CI/PyPI/Python/License; PyPI badges for an unpublished project | agree on kinds; both show badges for targets that do not exist | **no badges until each target exists** (`.claude/rules/brand-and-docs.md`) |
+| Docs engine/config | Zensical `zensical.toml`, `variant = "modern"`, flat nav | Zensical `zensical.toml`, sectioned nav, palette toggle | agree: Zensical; **INCONSISTENT** nav style | Zensical, TopoPulse-style sectioned nav (`zensical.toml`) |
+| Navigation hierarchy | `zensical.toml` flat list of 22 pages | `zensical.toml` sections: Data / Visualization / Scale / Reference / Development | **INCONSISTENT** | sections like TopoPulse, only pages that exist |
+| Figure typography | `src/matripulse/config.py:68` font_size 10, Matplotlib default family | Matplotlib defaults (`src/topopulse/rendering.py`) | agree: Matplotlib default family | Matplotlib default (resolved and recorded in metadata: DejaVu Sans 10 pt here) |
+| CLI help conventions | `src/matripulse/cli.py` argparse, lower-case help strings, `--output/-o`, exit 2 on errors | `src/topopulse/cli.py` typer, `--output/-o` | agree on `--output/-o`; **INCONSISTENT** framework and error handling | argparse, lower-case help, `--output/-o`, one-line error and exit 2 (MatriPulse style) |
+| CI and release layout | `.github/workflows/{ci,docs,release,security,benchmarks}.yml`; tag `v*.*.*`, wheels for 5 targets + sdist | same file names; tag `v*`, wheels for 3 OS, no sdist job | agree on file names; **INCONSISTENT** release details | MatriPulse release shape planned (Milestone 4); only `jax-optional.yml` exists so far |
 
-| Property | MatriPulse source/path | TopoPulse source/path | Chosen PhasePulse convention |
-|---|---|---|---|
-| Repo/version examined | UNKNOWN | UNKNOWN | pending |
-| Logo SVG/PNG master | UNKNOWN | UNKNOWN | original PhasePulse SVG |
-| Light/dark palettes | UNKNOWN | UNKNOWN | pending audit |
-| Wordmark/font family | UNKNOWN | UNKNOWN | pending audit |
-| GitHub README header | UNKNOWN | UNKNOWN | pending audit |
-| Docs engine/config | UNKNOWN | UNKNOWN | Zensical intended |
+nsical intended |
 | Navigation hierarchy | UNKNOWN | UNKNOWN | pending audit |
 | Figure typography | UNKNOWN | UNKNOWN | pending audit |
 | CLI help conventions | UNKNOWN | UNKNOWN | pending audit |

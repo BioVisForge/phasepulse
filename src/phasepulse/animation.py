@@ -35,7 +35,7 @@ from .geometry import Axis, PreparedGeometry, prepare
 from .metadata import build_metadata, sidecar_path, summary, write_metadata
 from .model import TrajectorySet
 from .output import OutputSet, output_error, staged_path
-from .render import DEFAULT_AZIM, DEFAULT_ELEV, PhaseScene, _fidelity_rc
+from .render import DEFAULT_AZIM, DEFAULT_ELEV, DEFAULT_TOLERANCE_PX, PhaseScene, _fidelity_rc
 from .timeline import sample_cursor
 
 DEFAULT_DURATION_S = 5.0
@@ -291,6 +291,9 @@ def animate_phase(
     dpi: int = 120,
     elev: float = DEFAULT_ELEV,
     azim: float = DEFAULT_AZIM,
+    decimate: str | None = None,
+    tolerance_px: float = DEFAULT_TOLERANCE_PX,
+    theme: str = "light",
     metadata: bool = True,
 ) -> AnimationResult:
     """Animate trajectories growing in physical time and write a GIF or MP4.
@@ -309,6 +312,9 @@ def animate_phase(
         title, time, trajectory, states, units, time_unit, equal_aspect, figsize, elev, azim:
             As in ``plot_phase``.
         dpi: Pixels per inch of the frames.
+        decimate, tolerance_px: Opt-in drawn-path simplification as in ``plot_phase``; the
+            cursor, head marker and frame times always use the raw samples.
+        theme: ``"light"`` (default) or ``"dark"``.
         metadata: Write ``<output>.metadata.json``.
 
     Returns:
@@ -328,6 +334,7 @@ def animate_phase(
     scene = PhaseScene(
         ts, geom, title=title, show_markers=show_markers, equal_aspect=equal_aspect,
         figsize=figsize, dpi=dpi, elev=elev, azim=azim, head=head, time_label=time_label,
+        decimate=decimate, tolerance_px=tolerance_px, theme=theme,
     )  # fmt: skip
     media = staged_path(out)
     sink: FrameSink | None = None
@@ -358,9 +365,10 @@ def animate_phase(
         geom,
         output=out,
         markers=show_markers,
+        decimation=scene.decimation,
         render=render_info(
             out, geom, title=title, show_markers=show_markers, equal_aspect=equal_aspect,
-            figsize=figsize, dpi=dpi, elev=elev, azim=azim,
+            figsize=figsize, dpi=dpi, elev=elev, azim=azim, theme=theme,
         ),
     )  # fmt: skip
     meta["animation"] = _animation_metadata(ts, plan, trail=trail, head=head, encoder=encoder)

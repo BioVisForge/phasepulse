@@ -76,3 +76,20 @@ def test_clip_segments_wrapper() -> None:
 def test_clip_segments_shape_error() -> None:
     with pytest.raises(ValueError, match="inconsistent"):
         _core.clip_segments(offs(0), offs(1, 2), offs(0), offs(0), offs(1))
+
+
+def test_kernels_borrow_numpy_buffers_without_copying() -> None:
+    # Every kernel reads its inputs through the same borrowing helper; this proves that helper
+    # sees NumPy's own buffer (same address), i.e. no copy is made at the FFI boundary.
+    from phasepulse import TrajectorySet
+
+    t = np.arange(10.0)
+    assert _core.borrowed_address(t) == t.ctypes.data
+    caller_time = np.linspace(0.0, 1.0, 5)
+    ts = TrajectorySet(
+        time=caller_time, values=np.zeros((5, 2)), offsets=offs(0, 5), ids=("a",), states=("x", "y")
+    )
+    assert np.shares_memory(ts.time, caller_time)  # TrajectorySet kept a view, no copy
+    assert _core.borrowed_address(ts.time) == caller_time.ctypes.data  # and Rust reads that memory
+    with pytest.raises(ValueError, match="C-contiguous"):
+        _core.borrowed_address(np.arange(10.0)[::2])  # refused, never silently copied natively

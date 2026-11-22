@@ -26,3 +26,12 @@ def clip_segments(
     lo: NDArray[np.int64],
     hi: NDArray[np.int64],
 ) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.int64]]: ...
+def decimate(
+    values: NDArray[np.float64],
+    seg_start: NDArray[np.int64],
+    seg_stop: NDArray[np.int64],
+    columns: tuple[int, int],
+    affine: list[float],
+    tolerance_px: float,
+) -> tuple[NDArray[np.int64], int, int, float]: ...
+def _borrowed_address(array: NDArray[np.float64]) -> int: ...

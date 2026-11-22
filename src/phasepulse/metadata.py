@@ -52,6 +52,7 @@ def build_metadata(
     output: Path,
     render: dict[str, Any],
     markers: bool = True,
+    decimation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Describe the input, selection, gaps, transformations and rendering of one output.
 
@@ -100,7 +101,11 @@ def build_metadata(
         "time_unit": ts.time_unit,
         "time_order": "strictly increasing per trajectory (validated); samples never reordered",
         "gap_policy": GAP_POLICY,
-        "transformations": dict(TRANSFORMATIONS_NONE),
+        # "decimation": "none" is stated only when no decimation was applied.
+        "transformations": {
+            **TRANSFORMATIONS_NONE,
+            "decimation": "none" if decimation is None else decimation,
+        },
         "trajectories": trajectories,
         "bounds": bounds,
         "render": render,

@@ -19,10 +19,12 @@ from .output import OutputSet
 from .render import (
     DEFAULT_AZIM,
     DEFAULT_ELEV,
+    DEFAULT_TOLERANCE_PX,
     FIDELITY_RC,
+    THEMES,
+    PhaseScene,
     check_output,
     environment,
-    render_static,
     save_figure,
 )
 
@@ -107,6 +109,7 @@ def render_info(
     dpi: int,
     elev: float,
     azim: float,
+    theme: str = "light",
 ) -> dict[str, Any]:
     """The ``render`` block of the metadata, shared by figures and animations."""
     three_d = len(geom.axes) == 3
@@ -122,6 +125,7 @@ def render_info(
         else "none",
         "equal_aspect": equal_aspect,
         "path_simplify": bool(FIDELITY_RC["path.simplify"]),
+        "theme": {"name": theme, **THEMES[theme]},
         "title": title,
         # mplot3d orders whole trajectories (one collection each) by their nearest point;
         # crossing curves can be drawn in the wrong front/back order (tests/test_render3d.py).
@@ -149,6 +153,9 @@ def plot_phase(
     dpi: int = 120,
     elev: float = DEFAULT_ELEV,
     azim: float = DEFAULT_AZIM,
+    decimate: str | None = None,
+    tolerance_px: float = DEFAULT_TOLERANCE_PX,
+    theme: str = "light",
     metadata: bool = True,
 ) -> PlotResult:
     """Render a 2D or 3D phase portrait of precomputed trajectories to SVG, PNG or PDF.
@@ -169,6 +176,11 @@ def plot_phase(
         dpi: Raster resolution (PNG) and nominal resolution for vector output.
         elev: 3D camera elevation in degrees (fixed; recorded in metadata).
         azim: 3D camera azimuth in degrees (fixed; recorded in metadata).
+        decimate: ``None`` (default, every sample drawn) or ``"rdp"``: opt-in pixel-space
+            simplification of the drawn path (2D only); recorded in metadata with its measured
+            deviation. Topology is not preserved.
+        tolerance_px: Largest allowed deviation of the drawn path, in pixels, with ``"rdp"``.
+        theme: ``"light"`` (default) or ``"dark"``; trajectory colours are the same in both.
         metadata: Write ``<output>.metadata.json``.
 
     Returns:
@@ -180,7 +192,7 @@ def plot_phase(
         data, time=time, trajectory=trajectory, states=states, units=units, time_unit=time_unit
     )
     geom = prepare(ts, axes)
-    fig = render_static(
+    scene = PhaseScene(
         ts,
         geom,
         title=title,
@@ -190,12 +202,17 @@ def plot_phase(
         dpi=dpi,
         elev=elev,
         azim=azim,
+        decimate=decimate,
+        tolerance_px=tolerance_px,
+        theme=theme,
     )
+    fig = scene.figure
     meta = build_metadata(
         ts,
         geom,
         output=out,
         markers=show_markers,
+        decimation=scene.decimation,
         render=render_info(
             out,
             geom,
@@ -206,6 +223,7 @@ def plot_phase(
             dpi=dpi,
             elev=elev,
             azim=azim,
+            theme=theme,
         ),
     )
     meta_path = sidecar_path(out) if metadata else None

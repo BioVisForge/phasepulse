@@ -21,6 +21,7 @@ from matplotlib.ticker import MaxNLocator
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
 from numpy.typing import NDArray
 
+from . import _core
 from .errors import InputError, PhasePulseWarning
 from .geometry import PreparedGeometry
 from .model import TrajectorySet
@@ -38,6 +39,12 @@ TRAJECTORY_COLORS = (
     "#F0E442",
 )
 TEXT_COLOR = "#1f2328"
+#: Figure themes. Only non-data elements change; trajectory colours (TRAJECTORY_COLORS) are the
+#: same in both themes. Neutral values pending the suite brand palette (brand-audit.md section 4).
+THEMES: dict[str, dict[str, str]] = {
+    "light": {"background": "#ffffff", "text": "#1f2328", "grid": "#d0d7de", "spine": "#57606a"},
+    "dark": {"background": "#0d1117", "text": "#e6edf3", "grid": "#30363d", "spine": "#8b949e"},
+}
 #: Invisible title that reserves the title line when there is no user title (no-break space).
 LAYOUT_PLACEHOLDER = "\u00a0"
 #: Default 3D camera (degrees); always recorded in metadata.
@@ -87,6 +94,28 @@ def environment() -> dict[str, Any]:
                 "size_pt": float(mpl.rcParams["font.size"]),
             },
         }
+
+
+DEFAULT_TOLERANCE_PX = 0.5
+DECIMATION_METHODS = ("rdp",)
+
+
+def check_decimation(method: str | None, tolerance_px: float, *, n_axes: int) -> None:
+    """Validate opt-in decimation options."""
+    if method is None:
+        return
+    if method not in DECIMATION_METHODS:
+        raise InputError(
+            f"unknown decimation method {method!r}; use one of {', '.join(DECIMATION_METHODS)} "
+            "or None for full resolution"
+        )
+    if isinstance(tolerance_px, bool) or not np.isfinite(tolerance_px) or tolerance_px <= 0:
+        raise InputError(f"tolerance_px must be a finite number > 0, got {tolerance_px!r}")
+    if n_axes != 2:
+        raise InputError(
+            "decimation is available for 2D portraits only (3D projection is not linear); "
+            "use full resolution for 3D"
+        )
 
 
 def axis_label(state: str, unit: str | None) -> str:
@@ -168,7 +197,17 @@ class PhaseScene:
         azim: float = DEFAULT_AZIM,
         head: bool = False,
         time_label: bool = False,
+        decimate: str | None = None,
+        tolerance_px: float = DEFAULT_TOLERANCE_PX,
+        theme: str = "light",
     ) -> None:
+        if theme not in THEMES:
+            raise InputError(f"unknown theme {theme!r}; use {' or '.join(THEMES)}")
+        self.theme_name, self.theme = theme, THEMES[theme]
+        check_decimation(decimate, tolerance_px, n_axes=len(geom.axes))
+        self.decimate, self.tolerance_px = decimate, float(tolerance_px)
+        self.kept_rows: NDArray[np.int64] | None = None
+        self.decimation: dict[str, Any] | None = None
         with _fidelity_rc():
             self._build(
                 ts,
@@ -208,7 +247,19 @@ class PhaseScene:
         # Default constrained-layout pads (3 pt) leave text ~4 px from the edge, which some SVG
         # renderers clip; 0.1 in keeps labels and legend safely inside.
         fig.get_layout_engine().set(w_pad=0.1, h_pad=0.1)  # type: ignore[union-attr, call-arg]
+        theme = self.theme
+        fig.set_facecolor(theme["background"])
         ax: Any = fig.add_subplot(projection="3d") if three_d else fig.add_subplot()
+        ax.set_facecolor(theme["background"])
+        ax.tick_params(colors=theme["text"], which="both")
+        if three_d:
+            for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
+                axis.set_pane_color(theme["background"])
+                axis.line.set_color(theme["spine"])
+                axis._axinfo["grid"]["color"] = theme["grid"]
+        else:
+            for spine in ax.spines.values():
+                spine.set_color(theme["spine"])
         if three_d:
             ax.view_init(elev=elev, azim=azim)
         self.figure, self.ax = fig, ax
@@ -227,9 +278,9 @@ class PhaseScene:
                 )
                 self.artists.append(None)
                 continue
-            polylines = self._polylines(segs)
+            has_polyline = any(b - a > 1 for a, b in segs)
             line = None
-            if polylines:
+            if has_polyline:
                 style: dict[str, Any] = {
                     "colors": color,
                     "linewidths": 1.4,
@@ -237,10 +288,14 @@ class PhaseScene:
                     "zorder": 2,
                     "gid": f"line:{name}",
                 }
+                # Created empty: polylines are set once the layout (and thus the data-to-pixel
+                # transform needed for decimation) is frozen.
                 if three_d:
-                    line = ax.add_collection3d(Line3DCollection(polylines, **style))
+                    # autolim=False: limits come from the global bounds; empty segments would
+                    # break mplot3d's autoscaling.
+                    line = ax.add_collection3d(Line3DCollection([], **style), autolim=False)
                 else:
-                    line = ax.add_collection(LineCollection(polylines, **style))
+                    line = ax.add_collection(LineCollection([], **style))
             isolated_rows = np.array([a for a, b in segs if b - a == 1], dtype=np.intp)
             isolated = None
             if isolated_rows.size:
@@ -251,18 +306,23 @@ class PhaseScene:
                     markersize=3.5,
                     color=color,
                     gid=f"isolated:{name}",
-                    label=name if not polylines else "_nolegend_",
+                    label=name if not has_polyline else "_nolegend_",
                     zorder=3,
                 )
             start = end = head_artist = None
             if show_markers:
                 first, last = geom.first_drawn(j), geom.last_drawn(j)
                 assert first is not None and last is not None  # segs is non-empty
-                start = self._marker(first, "o", "white", color, f"start:{name}")
+                start = self._marker(first, "o", theme["background"], color, f"start:{name}")
                 end = self._marker(last, "s", color, color, f"end:{name}")
             if head:
                 head_artist = self._marker(
-                    geom.first_drawn(j) or 0, "o", color, "white", f"head:{name}", size=7.5
+                    geom.first_drawn(j) or 0,
+                    "o",
+                    color,
+                    theme["background"],
+                    f"head:{name}",
+                    size=7.5,
                 )
                 head_artist.set_visible(False)
             self.artists.append(_Artists(line, isolated, start, end, head_artist, isolated_rows))
@@ -279,34 +339,103 @@ class PhaseScene:
             geom.bounds.tolist(), setters, labelers, geom.axes, strict=True
         ):
             set_lim(*_limits(lo, hi))
-            set_label(axis_label(axis, ts.units.get(axis)), color=TEXT_COLOR)
+            set_label(axis_label(axis, ts.units.get(axis)), color=theme["text"])
         if equal_aspect:
             ax.set_aspect("equal", adjustable="box")
         # One canonical layout title for static plots and every animation frame: the user's
         # title, or an invisible placeholder reserving the same line, so the time label can live
         # in the title without ever changing the axes layout.
         self.title, self.time_label = title, time_label
-        ax.set_title(title or LAYOUT_PLACEHOLDER, color=TEXT_COLOR)
+        ax.set_title(title or LAYOUT_PLACEHOLDER, color=theme["text"])
         if three_d:
             # mplot3d's default locators crowd overlapping tick labels on the receding axes.
             for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
                 axis.set_major_locator(MaxNLocator(nbins=5))
         else:
-            ax.grid(True, color="#d0d7de", linewidth=0.6, alpha=0.7, zorder=0)
-        _legend(ax, n_trajectories=ts.n_trajectories, show_markers=show_markers, head=head)
+            ax.grid(True, color=theme["grid"], linewidth=0.6, alpha=0.7, zorder=0)
+        _legend(
+            ax, n_trajectories=ts.n_trajectories, show_markers=show_markers, head=head, theme=theme
+        )
         # Compute the layout once (collections clipped to the axes do not take part, so this is
         # cheap even for large data), then freeze it: nothing drawn later can move the axes.
         layout = fig.get_layout_engine()
         assert layout is not None
         layout.execute(fig)
         fig.set_layout_engine("none")
-        ax.set_title(title or "", color=TEXT_COLOR)
+        ax.set_title(title or "", color=theme["text"])
+        if self.decimate is not None:
+            self._decimate(figsize=figsize, dpi=dpi)
+        for j, art in enumerate(self.artists):
+            if art is not None and art.line is not None:
+                art.line.set_segments(self._polylines(geom.trajectory_segments(j)))
+
+    def _decimate(self, *, figsize: tuple[float, float], dpi: int) -> None:
+        """Decimate every run in display pixels of the frozen layout (2D only)."""
+        raw = self.geom.raw
+        matrix = self.ax.transData.get_affine().get_matrix()
+        affine = [
+            matrix[0, 0],
+            matrix[1, 0],
+            matrix[0, 1],
+            matrix[1, 1],
+            matrix[0, 2],
+            matrix[1, 2],
+        ]
+        cx, cy = self.columns
+        result = _core.decimate(
+            self.ts.values, raw.start, raw.stop, (cx, cy), affine, self.tolerance_px
+        )
+        self.kept_rows = result.kept
+        bbox = self.ax.get_window_extent()
+        self.decimation = {
+            "method": "rdp-pixel",
+            "description": (
+                "Ramer-Douglas-Peucker in display pixels, per gap-free run; always keeps both "
+                "ends of every run and each run's first minimum and maximum of x and y; kept "
+                "samples stay in time order"
+            ),
+            "tolerance_px": self.tolerance_px,
+            "vertices_before": result.vertices_before,
+            "vertices_after": result.vertices_after,
+            "max_deviation_px": result.max_deviation_px,
+            "deviation_measure": (
+                "largest distance from a dropped sample to the drawn chord replacing it, in "
+                "pixels of this viewport (measured, not estimated)"
+            ),
+            "viewport": {
+                "axes_px": [round(bbox.width, 3), round(bbox.height, 3)],
+                "xlim": [float(v) for v in self.ax.get_xlim()],
+                "ylim": [float(v) for v in self.ax.get_ylim()],
+                "figsize_in": [float(v) for v in figsize],
+                "dpi": dpi,
+            },
+            "topology": (
+                "not preserved: loops or crossings smaller than the tolerance can disappear; the "
+                "simplified path is not claimed to be topologically equivalent"
+            ),
+            "animation_frames": (
+                "partial paths force the frame window's first and cursor samples, so their "
+                "deviation is at most 2 x tolerance_px; cursor, head marker and frame times use "
+                "the raw samples"
+            ),
+        }
 
     def _coords(self, rows: NDArray[np.intp] | list[int]) -> list[NDArray[np.float64]]:
         return [self.ts.values[rows, c] for c in self.columns]
 
     def _polylines(self, segs: list[tuple[int, int]]) -> list[NDArray[np.float64]]:
-        return [self.ts.values[a:b][:, self.columns] for a, b in segs if b - a > 1]
+        """Drawn polylines for row runs ``[a, b)``: every sample, or the kept ones plus the ends."""
+        if self.kept_rows is None:
+            return [self.ts.values[a:b][:, self.columns] for a, b in segs if b - a > 1]
+        kept = self.kept_rows
+        out = []
+        for a, b in segs:
+            if b - a < 2:
+                continue
+            inner = kept[np.searchsorted(kept, a) : np.searchsorted(kept, b)]
+            rows = np.unique(np.concatenate([[a], inner, [b - 1]]))
+            out.append(self.ts.values[rows][:, self.columns])
+        return out
 
     def _marker(
         self, row: int, marker: str, face: str, edge: str, gid: str, size: float = 6.0
@@ -380,14 +509,21 @@ class PhaseScene:
                 self.ax.set_title(f"{self.title} — {label}" if self.title else label)
 
 
-def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = False) -> None:
+def _legend(
+    ax: Any,
+    *,
+    n_trajectories: int,
+    show_markers: bool,
+    head: bool = False,
+    theme: dict[str, str] = THEMES["light"],
+) -> None:
     if not 0 < n_trajectories <= MAX_LEGEND_TRAJECTORIES:
         return
     handles, labels = ax.get_legend_handles_labels()
     if show_markers:
         for marker, face, label in (
-            ("o", "white", "start (first finite sample)"),
-            ("s", TEXT_COLOR, "end (last finite sample)"),
+            ("o", theme["background"], "start (first finite sample)"),
+            ("s", theme["text"], "end (last finite sample)"),
         ):
             handles.append(
                 Line2D(
@@ -396,7 +532,7 @@ def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = Fa
                     linestyle="none",
                     marker=marker,
                     markerfacecolor=face,
-                    markeredgecolor=TEXT_COLOR,
+                    markeredgecolor=theme["text"],
                     markersize=6,
                 )
             )
@@ -410,8 +546,8 @@ def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = Fa
                 [],
                 linestyle="none",
                 marker="o",
-                markerfacecolor=TEXT_COLOR,
-                markeredgecolor="white",
+                markerfacecolor=theme["text"],
+                markeredgecolor=theme["background"],
                 markersize=7.5,
             )
         )
@@ -425,6 +561,7 @@ def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = Fa
         borderaxespad=0.0,
         fontsize=8,
         frameon=False,
+        labelcolor=theme["text"],
     )
 
 

@@ -79,6 +79,20 @@ def _parser() -> argparse.ArgumentParser:
     plot.add_argument(
         "--no-metadata", action="store_true", help="do not write <output>.metadata.json"
     )
+    plot.add_argument(
+        "--theme", choices=["light", "dark"], default="light", help="figure theme (default: light)"
+    )
+    plot.add_argument(
+        "--decimate",
+        choices=["rdp"],
+        help="opt-in: simplify the drawn path in display pixels (2D only; default: every sample)",
+    )
+    plot.add_argument(
+        "--tolerance-px",
+        type=float,
+        default=0.5,
+        help="largest drawn-path deviation with --decimate",
+    )
 
     animate = commands.add_parser(
         "animate", help="animate trajectories growing in physical time (GIF, or MP4 via ffmpeg)"
@@ -116,6 +130,20 @@ def _parser() -> argparse.ArgumentParser:
     animate.add_argument(
         "--no-metadata", action="store_true", help="do not write <output>.metadata.json"
     )
+    animate.add_argument(
+        "--theme", choices=["light", "dark"], default="light", help="figure theme (default: light)"
+    )
+    animate.add_argument(
+        "--decimate",
+        choices=["rdp"],
+        help="opt-in: simplify the drawn path in display pixels (2D only; default: every sample)",
+    )
+    animate.add_argument(
+        "--tolerance-px",
+        type=float,
+        default=0.5,
+        help="largest drawn-path deviation with --decimate",
+    )
 
     validate = commands.add_parser("validate", help="check input and print a JSON report")
     _add_input_options(validate)
@@ -145,6 +173,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 equal_aspect=args.equal_aspect,
                 figsize=(args.width, args.height),
                 dpi=args.dpi,
+                decimate=args.decimate,
+                theme=args.theme,
+                tolerance_px=args.tolerance_px,
                 metadata=not args.no_metadata,
                 **common,
             )
@@ -167,6 +198,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 dpi=args.dpi,
                 elev=args.elev,
                 azim=args.azim,
+                decimate=args.decimate,
+                theme=args.theme,
+                tolerance_px=args.tolerance_px,
                 metadata=not args.no_metadata,
                 **common,
             )

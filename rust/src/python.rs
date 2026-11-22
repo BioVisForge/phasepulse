@@ -9,6 +9,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 use crate::geometry::{self, GeometryError};
+use crate::lod::{self, LodError};
 use crate::temporal::{self, CursorError};
 use crate::trajectory::{self, TimeErrorKind};
 
@@ -153,6 +154,51 @@ fn clip_segments<'py>(
     ))
 }
 
+/// Fidelity-bounded RDP decimation of the given runs in display pixels.
+///
+/// Returns `(kept_rows, vertices_before, vertices_after, max_deviation_px)`.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn decimate<'py>(
+    py: Python<'py>,
+    values: PyReadonlyArray2<'py, f64>,
+    seg_start: PyReadonlyArray1<'py, i64>,
+    seg_stop: PyReadonlyArray1<'py, i64>,
+    columns: (usize, usize),
+    affine: [f64; 6],
+    tolerance_px: f64,
+) -> PyResult<(Bound<'py, PyArray1<i64>>, usize, usize, f64)> {
+    let n_states = values.as_array().ncols();
+    let data = values
+        .as_slice()
+        .map_err(|_| PyValueError::new_err("values must be a C-contiguous 2D array"))?;
+    let (start, stop) = (
+        contiguous(&seg_start, "seg_start")?,
+        contiguous(&seg_stop, "seg_stop")?,
+    );
+    let cols = [columns.0, columns.1];
+    let result = py
+        .detach(|| lod::decimate(data, n_states, start, stop, cols, &affine, tolerance_px))
+        .map_err(|e| match e {
+            LodError::Tolerance => {
+                PyValueError::new_err("tolerance_px must be a finite number > 0")
+            }
+            LodError::Shape => PyValueError::new_err("inconsistent decimation inputs"),
+        })?;
+    Ok((
+        result.kept.into_pyarray(py),
+        result.vertices_before,
+        result.vertices_after,
+        result.max_deviation_px,
+    ))
+}
+
+/// Address of the first element as seen by Rust (borrowed slice). Test hook proving zero-copy.
+#[pyfunction]
+fn _borrowed_address(array: PyReadonlyArray1<'_, f64>) -> PyResult<usize> {
+    Ok(contiguous(&array, "array")?.as_ptr() as usize)
+}
+
 #[pymodule]
 fn _rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -160,5 +206,7 @@ fn _rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(prepare_geometry, module)?)?;
     module.add_function(wrap_pyfunction!(time_cursor, module)?)?;
     module.add_function(wrap_pyfunction!(clip_segments, module)?)?;
+    module.add_function(wrap_pyfunction!(decimate, module)?)?;
+    module.add_function(wrap_pyfunction!(_borrowed_address, module)?)?;
     Ok(())
 }

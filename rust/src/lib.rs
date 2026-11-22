@@ -4,6 +4,7 @@
 //! boundary module.
 
 pub mod geometry;
+pub mod lod;
 pub mod temporal;
 pub mod trajectory;
 
