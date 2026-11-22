@@ -52,9 +52,10 @@ user authorization).
 | 19 | Optional Plotly HTML viewer | M2 | S6 | 9 | planned (deferrable) |
 | 20 | Fidelity-aware decimation | M3 perf/brand | S7 | 16 | planned |
 | 21 | Benchmark harness + report | M3 | S8 | 18, 20 | planned |
-| 22 | Original logo set + favicons | M3 | S9 | 1, user palette choice | planned (palette decision open) |
+| 22 | Original logo set + favicons (flat style decided) | M3 | S9 | 1, brand palette | planned (palette later; not blocking) |
 | 23 | Light/dark figure themes | M3 | S9 | 22 | planned |
 | 24 | Zensical docs complete | M4 release | S10 | all | planned |
 | 25 | CI 3-OS matrix, wheels, sdist, docs workflow | M4 | S10 | 24 | planned |
 | 26 | Release-gate audit report; 3-tool maintenance handoff | M4 | S10 | 25 | planned |
-| 27 | PyPI/GitHub release | M4 | — | 26 + **user authorization** | blocked (authorization) |
+| 28 | Sibling badge fixes (with permission) + name trademark check | M4 | — | — | planned; **required before anything goes public** |
+| 27 | PyPI/GitHub release | M4 | — | 26, 28 + **user authorization** | blocked (authorization) |

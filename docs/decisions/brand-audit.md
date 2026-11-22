@@ -76,11 +76,14 @@ beyond structure. Until the user decides suite colours, PhasePulse figures use:
 - continuous time colouring (later milestone): `viridis` (shared by both siblings' configs);
 - light theme: white background, `#1f2328` text; dark theme (later): `#0d1117` background.
 
-## 4. Open brand decision for the user (non-blocking)
+## 4. Brand decisions (user, 2026-11-22)
 
-Pick a suite-wide Zensical palette (TopoPulse's indigo/teal is the only explicit one) and decide whether
-the PhasePulse mark should be flat (MatriPulse) or shaded (TopoPulse). Functional work does not wait on
-this.
+- **Logo style: flat** (MatriPulse precedent; no glossy shading).
+- **Data colours stay separate from the brand palette.** Okabe–Ito is the data palette for trajectory
+  lines and is not a brand colour. Figures do not change when the brand palette is chosen.
+- **Brand palette: decided later.** It does not block functional work.
+- **Before anything goes public:** fix or report the sibling badge inconsistencies (§2, item 2), with
+  permission to touch the sibling repos, and run a trademark check on the name (§6).
 
 ## 5. Original logo brief
 
@@ -96,7 +99,8 @@ this.
   32-px favicon remains legible; `<title>`/`<desc>` for accessibility (MatriPulse precedent).
 - **Exports:** `logo-light.png` and `logo-dark.png` (1024², transparent), `logo-small.png` (256²),
   `favicon.svg`, `favicon-32.png`; inspect at 32/64/128/512 px on light and dark backgrounds.
-- **Colour:** decided with §4; until then a two-tone teal-to-violet trail on deep navy is a proposal only.
+- **Style:** flat vector, no gradients-as-shading, no drop shadow.
+- **Colour:** brand palette pending (§4); independent of the Okabe–Ito data palette.
 
 Logo production is Milestone 3 (`PROMPTS/03_PERFORMANCE_AND_BRAND.md`).
 

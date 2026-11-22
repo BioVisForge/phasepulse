@@ -25,7 +25,8 @@ from .geometry import PreparedGeometry
 from .model import TrajectorySet
 
 #: Okabe-Ito colour-blind-safe palette (black omitted), reordered so yellow comes last.
-#: Neutral placeholder pending the suite palette decision (docs/decisions/brand-audit.md section 4).
+#: This is the *data* palette and is deliberately independent of the brand palette
+#: (docs/decisions/brand-audit.md section 4).
 TRAJECTORY_COLORS = (
     "#0072B2",
     "#D55E00",
