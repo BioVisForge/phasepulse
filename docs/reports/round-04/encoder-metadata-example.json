@@ -1,0 +1,69 @@
+{
+  "mp4": {
+    "format": "mp4",
+    "encoder": "ffmpeg",
+    "ffmpeg_version": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers",
+    "ffmpeg_args": [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-y",
+      "-f",
+      "rawvideo",
+      "-pix_fmt",
+      "rgba",
+      "-s",
+      "480x400",
+      "-framerate",
+      "10",
+      "-i",
+      "-",
+      "-vf",
+      "pad=480:400:0:0:white",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "medium",
+      "-crf",
+      "18",
+      "-pix_fmt",
+      "yuv420p",
+      "-fflags",
+      "+bitexact",
+      "-flags:v",
+      "+bitexact",
+      "-map_metadata",
+      "-1",
+      "-movflags",
+      "+faststart",
+      "-f",
+      "mp4",
+      "<output>"
+    ],
+    "reproducible": "byte-identical output is expected only for the same ffmpeg version (and build) with the same arguments and frames",
+    "codec": "libx264",
+    "pix_fmt": "yuv420p",
+    "crf": 18,
+    "preset": "medium",
+    "frame_size": [
+      480,
+      400
+    ],
+    "padded_size": [
+      480,
+      400
+    ],
+    "buffering": "frames streamed to ffmpeg through a pipe, one RGBA frame at a time"
+  },
+  "gif": {
+    "format": "gif",
+    "library": "Pillow 13.0.0",
+    "frame_delay_ms": 100,
+    "effective_fps": 10.0,
+    "frames_in_file": 20,
+    "max_frames": 300,
+    "reproducible": "byte-identical output is expected only for the same Pillow version with the same frames",
+    "palette": "one 256-colour median-cut palette from the final frame, no dithering",
+    "buffering": "Pillow holds every palettised frame in memory until the file is written"
+  }
+}

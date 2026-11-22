@@ -3,8 +3,8 @@
 Reproducible 2D/3D phase-space figures and movies from precomputed, labelled dynamical trajectories.
 
 > **Status: pre-release (0.1.0.dev0), not on PyPI.** Implemented and tested so far: 2D and 3D static
-> phase portraits (SVG/PNG/PDF) and growing-trajectory animations in physical time (GIF via Pillow;
-> MP4 when ffmpeg is installed) from CSV/TSV, NPZ, NumPy, pandas, xarray and SciPy `solve_ivp`
+> phase portraits (SVG/PNG/PDF) and growing-trajectory animations in physical time (GIF via Pillow, up
+> to 300 frames; MP4 when ffmpeg is installed) from CSV/TSV, NPZ, NumPy, pandas, xarray and SciPy `solve_ivp`
 > results (JAX input: experimental), with ragged irregular time, gap-aware lines and a metadata
 > sidecar. Docs site and releases are planned (`docs/decisions/0004-roadmap-and-milestones.md`).
 > PhasePulse is visualization-only: it never integrates, interpolates, reorders or analyses
