@@ -100,7 +100,8 @@ impl Segments {
     }
 }
 
-/// Min/max over finite values of each selected column (`(NaN, NaN)` if a column has none).
+/// Min/max of each selected column over *drawable* samples, i.e. samples whose selected
+/// coordinates are all finite, so limits match the drawn geometry. `(NaN, NaN)` if none.
 pub fn finite_bounds(
     values: &[f64],
     n_states: usize,
@@ -109,12 +110,12 @@ pub fn finite_bounds(
     check(values, n_states, columns)?;
     let mut bounds = vec![(f64::INFINITY, f64::NEG_INFINITY); columns.len()];
     for sample in values.chunks_exact(n_states) {
+        if !columns.iter().all(|&c| sample[c].is_finite()) {
+            continue;
+        }
         for (b, &c) in bounds.iter_mut().zip(columns) {
-            let v = sample[c];
-            if v.is_finite() {
-                b.0 = b.0.min(v);
-                b.1 = b.1.max(v);
-            }
+            b.0 = b.0.min(sample[c]);
+            b.1 = b.1.max(sample[c]);
         }
     }
     Ok(bounds
@@ -241,12 +242,20 @@ mod tests {
     }
 
     #[test]
-    fn bounds_ignore_nonfinite() {
-        let v = rows(&[(NAN, -2.0), (1.0, INF), (-3.0, 5.0)]);
+    fn bounds_cover_only_drawable_samples() {
+        // Rows 0 and 1 are not drawn (a selected coordinate is nonfinite), so neither their
+        // finite x=1 nor their finite y=-2 may widen the limits.
+        let v = rows(&[(NAN, -2.0), (1.0, INF), (-3.0, 5.0), (0.5, 4.0)]);
         assert_eq!(
             finite_bounds(&v, 2, &[0, 1]).unwrap(),
-            vec![(-3.0, 1.0), (-2.0, 5.0)]
+            vec![(-3.0, 0.5), (4.0, 5.0)]
         );
+    }
+
+    #[test]
+    fn bounds_ignore_unselected_nonfinite_columns() {
+        let v = vec![1.0, NAN, 2.0, NAN];
+        assert_eq!(finite_bounds(&v, 2, &[0]).unwrap(), vec![(1.0, 2.0)]);
     }
 
     #[test]

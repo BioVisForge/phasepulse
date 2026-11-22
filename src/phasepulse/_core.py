@@ -44,7 +44,8 @@ class RawGeometry:
     """Native segmentation result for a column selection.
 
     Segment ``i`` covers global rows ``start[i]:stop[i]`` of trajectory ``trajectory[i]``.
-    ``bounds`` has shape ``(k, 2)``: finite ``(min, max)`` per selected column, NaN if none.
+    ``bounds`` has shape ``(k, 2)``: ``(min, max)`` per selected column over samples whose selected
+    coordinates are all finite; NaN if there are none.
     """
 
     start: NDArray[np.int64]
