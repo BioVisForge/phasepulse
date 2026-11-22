@@ -1,0 +1,60 @@
+# 0004 — Vertical slices, acceptance gates and issue/milestone matrix
+
+**Status:** living document. Status vocabulary (`CLAUDE.md`): **implemented**, **tested**,
+**benchmarked**, **blocked**, **planned**. Nothing is "done" without the gate evidence column filled.
+
+## Gate set applied to every slice ("G-std")
+
+`cargo fmt --check` · `cargo clippy --all-targets --all-features -- -D warnings` · `cargo test` ·
+`uv run ruff check .` · `uv run mypy src` (strict) · `uv run pytest --cov` (≥ 90 % line+branch) ·
+one genuine render, inspected visually, recorded in `docs/reports/`.
+
+## Vertical slices
+
+| Slice | Deliverable (user-visible) | Acceptance gates beyond G-std | Prompt |
+|---|---|---|---|
+| S1 | `phasepulse plot data.csv --x --y -o out.svg` (2D, ragged, gaps) | S1–S7, S9–S12 tests of 0001; gap fixture visibly unbridged; deterministic SVG bytes | 00 |
+| S2 | 3D static portrait (`--z`), fixed camera in metadata | 3D golden segment fixture; camera `elev/azim` recorded; PNG inspected | 01 |
+| S3 | Adapters: NumPy batch/ragged, NPZ, pandas, xarray, SciPy, JAX (lazy) + Julia/Rust file recipes | orientation tests (SciPy `y.T`), lazy-import tests with module absent, JAX host-copy doc | 01 |
+| S4 | Rust time cursor (`searchsorted`-equivalent per trajectory, first/last exact) + windowed segmentation | golden fixtures for t before first, exactly at sample, between samples, after last; irregular grids | 01/02 |
+| S5 | `animate_phase` / `phasepulse animate` → GIF/MP4, streamed via FFmpeg pipe, trail + cursor, fixed limits | frame count = requested; first/middle/last frames inspected; peak RSS flat vs. frame count; FFmpeg-missing error text | 02 |
+| S6 | Optional Plotly HTML (`[interactive]` extra) | payload size reported; decimation warning; feature absent ⇒ clean error | 02 (may be deferred) |
+| S7 | Decimation/LOD (endpoint-, gap-, extrema-preserving) with full-res default | fidelity metric (max pixel deviation at target viewport) on loop/corner/spike fixtures; counterexample documented | 03 |
+| S8 | Benchmarks per `references/PERFORMANCE_PROTOCOL.md` | machine spec, medians, peak RSS, small/medium/large/ragged | 03 |
+| S9 | Logo + figure theme light/dark | brand-audit citations; 32–512 px inspection | 03 |
+| S10 | Zensical docs, README with real preview, CI (3 OS), wheels/sdist, CITATION, CHANGELOG | docs build, clean-wheel install render, release-gate report | 04 |
+
+## Issue / milestone matrix
+
+Issues are drafted here; they are **not** created on GitHub (the repo is not public and publishing needs
+user authorization).
+
+| # | Title | Milestone | Slice | Depends on | Status |
+|---|---|---|---|---|---|
+| 1 | Sibling brand/docs/CI/API audit with path evidence | M0 kickoff | — | — | implemented (`brand-audit.md`) |
+| 2 | Name availability check PyPI/crates/GitHub | M0 | — | — | implemented (trademark NOT RUN) |
+| 3 | Competitive capability benchmark | M0 | — | — | implemented (`competitive-benchmark.md`) |
+| 4 | Scientific spec, input contract, architecture ADRs | M0 | — | — | implemented |
+| 5 | Cargo/maturin/uv scaffold, PyO3 0.30 smoke build | M1 core | S1 | — | planned → see slice report |
+| 6 | Rust `validate_time` + error mapping | M1 | S1 | 5 | planned |
+| 7 | Rust gap segmentation + bounds | M1 | S1 | 5 | planned |
+| 8 | `TrajectorySet` + CSV/TSV reader | M1 | S1 | 6 | planned |
+| 9 | Static 2D renderer, metadata sidecar, `plot_phase` | M1 | S1 | 7, 8 | planned |
+| 10 | CLI `plot`/`validate` | M1 | S1 | 9 | planned |
+| 11 | 3D static portraits | M1 | S2 | 9 | planned |
+| 12 | NumPy batch/ragged + NPZ adapters | M1 | S3 | 8 | planned |
+| 13 | pandas/xarray adapters (lazy) | M1 | S3 | 8 | planned |
+| 14 | SciPy `OdeResult` + JAX host-copy adapters | M1 | S3 | 12 | planned |
+| 15 | Julia/Rust file-exchange recipes + example files | M1 | S3 | 12 | planned |
+| 16 | Rust time cursor + windowed segments | M2 anim | S4 | 7 | planned |
+| 17 | Streaming FFmpeg/GIF encoder, bounded memory | M2 | S5 | 16 | planned |
+| 18 | `animate_phase` + CLI `animate` | M2 | S5 | 17 | planned |
+| 19 | Optional Plotly HTML viewer | M2 | S6 | 9 | planned (deferrable) |
+| 20 | Fidelity-aware decimation | M3 perf/brand | S7 | 16 | planned |
+| 21 | Benchmark harness + report | M3 | S8 | 18, 20 | planned |
+| 22 | Original logo set + favicons | M3 | S9 | 1, user palette choice | planned (palette decision open) |
+| 23 | Light/dark figure themes | M3 | S9 | 22 | planned |
+| 24 | Zensical docs complete | M4 release | S10 | all | planned |
+| 25 | CI 3-OS matrix, wheels, sdist, docs workflow | M4 | S10 | 24 | planned |
+| 26 | Release-gate audit report; 3-tool maintenance handoff | M4 | S10 | 25 | planned |
+| 27 | PyPI/GitHub release | M4 | — | 26 + **user authorization** | blocked (authorization) |
