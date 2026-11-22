@@ -19,8 +19,9 @@ Axis = str | int
 class PreparedGeometry:
     """Gap-split segments and global bounds for selected axes.
 
-    Segment rows index the original :class:`TrajectorySet` arrays, so renderers draw views of the
-    input buffer rather than copies.
+    Segments are ``(start, stop)`` row ranges into the original :class:`TrajectorySet` arrays; the
+    geometry itself holds no coordinate copies. (Renderers copy the selected columns when they build
+    Matplotlib artists.)
     """
 
     axes: tuple[str, ...]
