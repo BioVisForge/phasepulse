@@ -8,11 +8,16 @@ from __future__ import annotations
 
 import warnings
 from pathlib import Path
+from typing import Any
 
 import matplotlib as mpl
+import numpy as np
 from matplotlib.collections import LineCollection
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
+from matplotlib.ticker import MaxNLocator
+from mpl_toolkits.mplot3d.art3d import Line3DCollection
+from numpy.typing import NDArray
 
 from .errors import InputError, PhasePulseWarning
 from .geometry import PreparedGeometry
@@ -30,6 +35,9 @@ TRAJECTORY_COLORS = (
     "#F0E442",
 )
 TEXT_COLOR = "#1f2328"
+#: Default 3D camera (degrees); always recorded in metadata.
+DEFAULT_ELEV = 25.0
+DEFAULT_AZIM = -60.0
 MAX_LEGEND_TRAJECTORIES = 10
 FORMATS = (".svg", ".png", ".pdf")
 #: Fixed SVG id salt (see ``save_figure``) and stripped dates make vector output byte-reproducible.
@@ -61,20 +69,30 @@ def render_static(
     equal_aspect: bool = False,
     figsize: tuple[float, float] = (6.0, 5.0),
     dpi: int = 120,
+    elev: float = DEFAULT_ELEV,
+    azim: float = DEFAULT_AZIM,
 ) -> Figure:
-    """Build a 2D phase-portrait figure from prepared geometry (not saved)."""
-    if len(geom.axes) != 2:
-        raise InputError(
-            "3D phase portraits are not implemented yet (planned for Milestone 1, slice S2); "
-            "select two axes"
-        )
-    cx, cy = geom.columns
+    """Build a 2D or 3D phase-portrait figure from prepared geometry (not saved).
+
+    Three axes use Matplotlib's ``mplot3d`` with a fixed perspective camera (``elev``/``azim`` in
+    degrees). ``mplot3d`` sorts whole collections, not individual segments, by depth, so crossing
+    trajectories may be drawn in the wrong front/back order; the 2D projections are exact.
+    """
+    three_d = len(geom.axes) == 3
+    if three_d and not (np.isfinite(elev) and np.isfinite(azim)):
+        raise InputError(f"camera elev and azim must be finite degrees, got {elev}, {azim}")
+    cols = list(geom.columns)
     fig = Figure(figsize=figsize, dpi=dpi, layout="constrained")
     # Default constrained-layout pads (3 pt) leave text ~4 px from the edge, which some SVG
     # renderers clip; 0.1 in keeps labels and legend safely inside.
     fig.get_layout_engine().set(w_pad=0.1, h_pad=0.1)  # type: ignore[union-attr, call-arg]
-    ax = fig.add_subplot()
+    ax: Any = fig.add_subplot(projection="3d") if three_d else fig.add_subplot()
+    if three_d:
+        ax.view_init(elev=elev, azim=azim)
     selection = " and ".join(geom.axes)
+
+    def coords(rows: list[int]) -> list[NDArray[np.float64]]:
+        return [ts.values[rows, c] for c in cols]
 
     drew_any = False
     for j, name in enumerate(ts.ids):
@@ -89,16 +107,17 @@ def render_static(
             )
             continue
         drew_any = True
-        polylines = [ts.values[a:b][:, [cx, cy]] for a, b in segs if b - a > 1]
+        polylines = [ts.values[a:b][:, cols] for a, b in segs if b - a > 1]
         if polylines:
-            ax.add_collection(
-                LineCollection(polylines, colors=color, linewidths=1.4, label=name, zorder=2)
-            )
+            style: dict[str, Any] = {"colors": color, "linewidths": 1.4, "label": name, "zorder": 2}
+            if three_d:
+                ax.add_collection3d(Line3DCollection(polylines, **style))
+            else:
+                ax.add_collection(LineCollection(polylines, **style))
         isolated = [a for a, b in segs if b - a == 1]
         if isolated:
             ax.plot(
-                ts.values[isolated, cx],
-                ts.values[isolated, cy],
+                *coords(isolated),
                 linestyle="none",
                 marker="o",
                 markersize=3.5,
@@ -109,10 +128,10 @@ def render_static(
             )
         if show_markers:
             first, last = geom.first_drawn(j), geom.last_drawn(j)
+            assert first is not None and last is not None  # segs is non-empty
             for row, kind, face in ((first, "start", "white"), (last, "end", color)):
                 ax.plot(
-                    [ts.values[row, cx]],
-                    [ts.values[row, cy]],
+                    *coords([row]),
                     linestyle="none",
                     marker="o" if kind == "start" else "s",
                     markersize=6,
@@ -130,52 +149,58 @@ def render_static(
             "missing-value tokens of the input"
         )
 
-    (xlo, xhi), (ylo, yhi) = geom.bounds.tolist()
-    ax.set_xlim(*_limits(xlo, xhi))
-    ax.set_ylim(*_limits(ylo, yhi))
+    setters = [ax.set_xlim, ax.set_ylim] + ([ax.set_zlim] if three_d else [])
+    labelers = [ax.set_xlabel, ax.set_ylabel] + ([ax.set_zlabel] if three_d else [])
+    for (lo, hi), set_lim, set_label, axis in zip(
+        geom.bounds.tolist(), setters, labelers, geom.axes, strict=True
+    ):
+        set_lim(*_limits(lo, hi))
+        set_label(axis_label(axis, ts.units.get(axis)), color=TEXT_COLOR)
     if equal_aspect:
         ax.set_aspect("equal", adjustable="box")
-    ax.set_xlabel(axis_label(geom.axes[0], ts.units.get(geom.axes[0])), color=TEXT_COLOR)
-    ax.set_ylabel(axis_label(geom.axes[1], ts.units.get(geom.axes[1])), color=TEXT_COLOR)
     if title:
         ax.set_title(title, color=TEXT_COLOR)
-    ax.grid(True, color="#d0d7de", linewidth=0.6, alpha=0.7, zorder=0)
-
-    handles, labels = ax.get_legend_handles_labels()
-    if 0 < ts.n_trajectories <= MAX_LEGEND_TRAJECTORIES:
-        if show_markers:
-            handles += [
-                Line2D(
-                    [],
-                    [],
-                    linestyle="none",
-                    marker="o",
-                    markerfacecolor="white",
-                    markeredgecolor=TEXT_COLOR,
-                    markersize=6,
-                ),
-                Line2D(
-                    [],
-                    [],
-                    linestyle="none",
-                    marker="s",
-                    markerfacecolor=TEXT_COLOR,
-                    markeredgecolor=TEXT_COLOR,
-                    markersize=6,
-                ),
-            ]
-            labels += ["start (first finite sample)", "end (last finite sample)"]
-        # Outside the axes so legend markers can never be mistaken for data points.
-        ax.legend(
-            handles,
-            labels,
-            loc="upper left",
-            bbox_to_anchor=(1.02, 1.0),
-            borderaxespad=0.0,
-            fontsize=8,
-            frameon=False,
-        )
+    if three_d:
+        # mplot3d's default locators crowd overlapping tick labels on the receding axes.
+        for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
+            axis.set_major_locator(MaxNLocator(nbins=5))
+    else:
+        ax.grid(True, color="#d0d7de", linewidth=0.6, alpha=0.7, zorder=0)
+    _legend(ax, n_trajectories=ts.n_trajectories, show_markers=show_markers)
     return fig
+
+
+def _legend(ax: Any, *, n_trajectories: int, show_markers: bool) -> None:
+    if not 0 < n_trajectories <= MAX_LEGEND_TRAJECTORIES:
+        return
+    handles, labels = ax.get_legend_handles_labels()
+    if show_markers:
+        for marker, face, label in (
+            ("o", "white", "start (first finite sample)"),
+            ("s", TEXT_COLOR, "end (last finite sample)"),
+        ):
+            handles.append(
+                Line2D(
+                    [],
+                    [],
+                    linestyle="none",
+                    marker=marker,
+                    markerfacecolor=face,
+                    markeredgecolor=TEXT_COLOR,
+                    markersize=6,
+                )
+            )
+            labels.append(label)
+    # Outside the axes so legend markers can never be mistaken for data points.
+    ax.legend(
+        handles,
+        labels,
+        loc="upper left",
+        bbox_to_anchor=(1.02, 1.0),
+        borderaxespad=0.0,
+        fontsize=8,
+        frameon=False,
+    )
 
 
 def save_figure(fig: Figure, output: Path) -> None:

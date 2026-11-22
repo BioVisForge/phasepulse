@@ -166,3 +166,31 @@ def test_python_dash_m_entry_point(orbit_csv: Path, tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert out.is_file()
+
+
+def test_cli_plot_3d(orbit_csv: Path, tmp_path: Path) -> None:
+    out = tmp_path / "o3.svg"
+    code = main(
+        [
+            "plot",
+            str(orbit_csv),
+            "--trajectory-id",
+            "trajectory",
+            "--x",
+            "x",
+            "--y",
+            "y",
+            "--z",
+            "z",
+            "--elev",
+            "20",
+            "--azim",
+            "-30",
+            "-o",
+            str(out),
+        ]
+    )
+    assert code == 0
+    meta = json.loads((tmp_path / "o3.svg.metadata.json").read_text())
+    assert meta["axes"] == ["x", "y", "z"]
+    assert meta["render"]["camera"]["azim"] == -30.0

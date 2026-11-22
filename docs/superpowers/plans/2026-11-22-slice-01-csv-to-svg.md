@@ -97,3 +97,25 @@
 
 - [ ] Tests: `test_cli_plot_orbit`, `test_cli_validate_json`, `test_cli_input_error_exit_2_no_traceback`, `test_unsupported_extension_message`, `test_cli_unit_parsing`, `test_version`.
 - [ ] Run all gates; render `examples/phase_orbit.csv` and `examples/phase_with_gaps.csv`, rasterise SVG and inspect visually; record outputs in report. Commit.
+
+---
+
+## Addendum (Milestone 1 continuation): slices S2 and S3
+
+Same Global Constraints. Executed natively, TDD per task.
+
+### Task 7 (S2): 3D static portraits
+**Files:** modify `render.py`, `api.py`, `cli.py`; tests in `tests/test_render3d.py`, `tests/test_cli.py`.
+**Produces:** `render_static(..., elev: float = 25.0, azim: float = -60.0)` draws 3 axes with `Line3DCollection`;
+`plot_phase(..., elev, azim)`; metadata `render.camera = {"elev", "azim", "projection": "persp"}`; CLI `--z`, `--elev`, `--azim`.
+- [ ] Tests: `test_3d_segments_follow_gaps`, `test_3d_labels_units_and_limits`, `test_3d_camera_fixed_and_recorded`,
+  `test_3d_svg_deterministic`, `test_cli_plot_3d`; delete `test_three_axes_not_yet_supported`. RED → GREEN → inspect PNG.
+
+### Task 8 (S3): adapters
+**Files:** `src/phasepulse/adapters.py` (+ `io.read_npz`, `model.from_dense/from_trajectories`); tests `tests/test_adapters.py`.
+**Produces:** `TrajectorySet.from_trajectories([(id, t, values), ...], states=...)`, `TrajectorySet.from_dense(values[T,n,S], time=t[n]|t[T,n], states=..., ids=None)`,
+`read_npz(path)`, `from_pandas(df, time=, trajectory=, states=, units=, time_unit=)`, `from_xarray(da, time_dim="time", state_dim="state", trajectory_dim=None, units=None)`,
+`from_scipy(result, states=, trajectory_id=)`, `from_jax(values, time=, states=, ...)`. Optional libraries imported lazily; absent ⇒ `OptionalDependencyError` naming the extra.
+- [ ] Tests: orientation (`solve_ivp` `y.T`), `success=False` warning, `sol` never called, ragged lengths, dense shared vs per-trajectory time,
+  NPZ missing-key message, pandas interleaved grouping, xarray dims by name + `attrs["units"]`, JAX `device_get` called (stub module) and missing-JAX error.
+- [ ] Julia/Rust file-exchange: `rust/examples/export_trajectory.rs` (std-only CSV writer, run in tests via `cargo run --example`), Julia snippet documented as not executed (no Julia runtime here).

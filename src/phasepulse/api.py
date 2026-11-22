@@ -15,7 +15,7 @@ from .geometry import Axis, prepare
 from .io import read_csv
 from .metadata import build_metadata, sidecar_path, write_metadata
 from .model import TrajectorySet
-from .render import check_output, render_static, save_figure
+from .render import DEFAULT_AZIM, DEFAULT_ELEV, check_output, render_static, save_figure
 
 DataSource = TrajectorySet | str | os.PathLike[str]
 
@@ -94,14 +94,16 @@ def plot_phase(
     equal_aspect: bool = False,
     figsize: tuple[float, float] = (6.0, 5.0),
     dpi: int = 120,
+    elev: float = DEFAULT_ELEV,
+    azim: float = DEFAULT_AZIM,
     metadata: bool = True,
 ) -> PlotResult:
-    """Render a 2D phase portrait of precomputed trajectories to SVG, PNG or PDF.
+    """Render a 2D or 3D phase portrait of precomputed trajectories to SVG, PNG or PDF.
 
     Args:
         data: A :class:`TrajectorySet` or a CSV/TSV path (read with :func:`read_csv`).
         output: Figure path; the suffix selects the format.
-        axes: Two state names (or column indices) for the horizontal and vertical axes.
+        axes: Two or three state names (or column indices): x, y and optionally z.
         title: Optional figure title.
         time: Time column name (file input only).
         trajectory: Trajectory-id column name (file input only).
@@ -112,6 +114,8 @@ def plot_phase(
         equal_aspect: Use the same scale on both axes (only meaningful for commensurate units).
         figsize: Figure size in inches.
         dpi: Raster resolution (PNG) and nominal resolution for vector output.
+        elev: 3D camera elevation in degrees (fixed; recorded in metadata).
+        azim: 3D camera azimuth in degrees (fixed; recorded in metadata).
         metadata: Write ``<output>.metadata.json``.
 
     Returns:
@@ -131,6 +135,8 @@ def plot_phase(
         equal_aspect=equal_aspect,
         figsize=figsize,
         dpi=dpi,
+        elev=elev,
+        azim=azim,
     )
     save_figure(fig, out)
     meta = build_metadata(
@@ -148,6 +154,9 @@ def plot_phase(
             else "none",
             "equal_aspect": equal_aspect,
             "title": title,
+            "camera": {"elev": float(elev), "azim": float(azim), "projection": "persp"}
+            if len(geom.axes) == 3
+            else None,
         },
     )
     meta_path = write_metadata(sidecar_path(out), meta) if metadata else None

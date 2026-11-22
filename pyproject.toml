@@ -93,5 +93,5 @@ mypy_path = "src"
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-module = ["pandas.*", "xarray.*", "scipy.*", "jax.*"]
+module = ["pandas.*", "xarray.*", "scipy.*", "jax.*", "mpl_toolkits.*"]
 ignore_missing_imports = true

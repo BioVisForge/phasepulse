@@ -128,12 +128,6 @@ def test_equal_aspect_and_title() -> None:
     assert fig.axes[0].get_title() == "Orbit"
 
 
-def test_three_axes_not_yet_supported() -> None:
-    ts = TrajectorySet.from_arrays(np.zeros((2, 3)), time=[0, 1], states=["x", "y", "z"])
-    with pytest.raises(InputError, match="3D"):
-        render_static(ts, prepare(ts, ("x", "y", "z")))
-
-
 def test_legend_does_not_cover_data_area(gaps_csv) -> None:  # type: ignore[no-untyped-def]
     # A legend marker inside the axes can be mistaken for a data point.
     ts = read_csv(gaps_csv, trajectory="trajectory")
