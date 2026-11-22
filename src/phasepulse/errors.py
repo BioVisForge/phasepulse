@@ -26,3 +26,7 @@ class RenderError(PhasePulseError):
 
 class OptionalDependencyError(PhasePulseError, ImportError):
     """An optional dependency required for the requested feature is not installed."""
+
+
+class PhasePulseWarning(UserWarning):
+    """Something was valid but will not appear as the user may expect (e.g. nothing drawable)."""

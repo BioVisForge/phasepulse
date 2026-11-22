@@ -2,10 +2,12 @@
 
 from importlib.metadata import PackageNotFoundError, version
 
+from .api import PlotResult, plot_phase, validate_trajectories
 from .errors import (
     InputError,
     OptionalDependencyError,
     PhasePulseError,
+    PhasePulseWarning,
     RenderError,
     StateSelectionError,
     TimeOrderError,
@@ -22,10 +24,14 @@ __all__ = [
     "InputError",
     "OptionalDependencyError",
     "PhasePulseError",
+    "PhasePulseWarning",
+    "PlotResult",
     "RenderError",
     "StateSelectionError",
     "TimeOrderError",
     "TrajectorySet",
     "__version__",
+    "plot_phase",
     "read_csv",
+    "validate_trajectories",
 ]

@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -55,7 +56,7 @@ def _column(header: list[str], name: str, role: str) -> int:
 
 
 def read_csv(
-    path: str | Path,
+    path: str | os.PathLike[str],
     *,
     time: str = "time",
     trajectory: str | None = None,
