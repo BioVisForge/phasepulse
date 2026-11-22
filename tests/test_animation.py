@@ -501,7 +501,8 @@ def test_gif_over_300_frames_is_rejected_before_rendering(
     monkeypatch.setattr("phasepulse.animation._load", no_work)
     monkeypatch.setattr("phasepulse.animation.PhaseScene", no_work)
     with pytest.raises(
-        InputError, match=r"GIF output is limited to 300 frames \(requested 30[15], from [a-z_ 5]+\).*\.mp4"
+        InputError,
+        match=r"GIF output is limited to 300 frames \(requested 30[15], from [a-z_ 5]+\).*\.mp4",
     ):
         animate_phase(
             orbit_csv, trajectory="trajectory", output=tmp_path / "big.gif", **frames_kwargs
@@ -516,3 +517,15 @@ def test_mp4_is_not_capped(orbit_csv: Path, tmp_path: Path) -> None:
     )
     assert result.metadata["animation"]["n_frames"] == 301
     assert "max_frames" not in result.metadata["animation"]["encoder"]
+
+
+def test_gif_reproducibility_is_qualified_by_pillow_version(
+    orbit_csv: Path, tmp_path: Path
+) -> None:
+    import PIL
+
+    enc = animate_phase(
+        orbit_csv, trajectory="trajectory", output=tmp_path / "r.gif", n_frames=2, dpi=20
+    ).metadata["animation"]["encoder"]
+    assert enc["library"] == f"Pillow {PIL.__version__}"
+    assert "same Pillow version" in enc["reproducible"]

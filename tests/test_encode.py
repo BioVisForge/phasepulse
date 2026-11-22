@@ -97,3 +97,32 @@ def test_mp4_sink_rejects_wrong_frame_size(tmp_path: Path) -> None:
         sink.write(np.zeros((5, 8, 4), dtype=np.uint8))
     sink.abort()
     assert outputs(tmp_path) == []
+
+
+def test_mp4_metadata_records_ffmpeg_version_and_exact_arguments(
+    orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A fake ffmpeg that writes a valid-looking file and records its own argv.
+    argv_log = tmp_path / "argv.txt"
+    exe = fake_ffmpeg(
+        tmp_path,
+        f'printf "%s\\n" "$@" > {argv_log}\n'
+        'for last; do :; done\ncat > /dev/null\nprintf "MP4" > "$last"\nexit 0\n',
+    )
+    monkeypatch.setattr("phasepulse.encode.shutil.which", lambda name: exe)
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    result = animate_phase(
+        orbit_csv, trajectory="trajectory", output=out_dir / "o.mp4", fps=12.5, n_frames=3, dpi=41
+    )
+    enc = result.metadata["animation"]["encoder"]
+    assert enc["ffmpeg_version"] == "ffmpeg version fake-1.0"
+    args = enc["ffmpeg_args"]
+    # Exactly what ffmpeg received, except the temporary output path shown as a placeholder.
+    received = argv_log.read_text().splitlines()
+    assert args[:-1] == received[:-1]
+    assert args[-1] == "<output>" and received[-1].endswith(".o.mp4.partial")
+    assert args[args.index("-framerate") + 1] == "25/2"
+    assert args[args.index("-s") + 1] == "246x205"
+    assert args[args.index("-c:v") + 1] == "libx264"
+    assert "reproducible" in enc and "same ffmpeg version" in enc["reproducible"]

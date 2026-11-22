@@ -111,6 +111,10 @@ class GifSink:
             "effective_fps": 1000.0 / self.delay_ms,
             "frames_in_file": frames_in_file,
             "max_frames": GIF_MAX_FRAMES,
+            "reproducible": (
+                "byte-identical output is expected only for the same Pillow version with the same "
+                "frames"
+            ),
             "palette": "one 256-colour median-cut palette from the final frame, no dithering",
             "buffering": "Pillow holds every palettised frame in memory until the file is written",
         }
@@ -144,6 +148,8 @@ class Mp4Sink:
             "-fflags", "+bitexact", "-flags:v", "+bitexact", "-map_metadata", "-1",
             "-movflags", "+faststart", "-f", "mp4", str(self._tmp),
         ]  # fmt: skip
+        # Recorded verbatim in the metadata, with the temporary output path as a placeholder.
+        self.args = [*cmd[1:-1], "<output>"]
         self._proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=self._log)
 
     def _stderr(self) -> str:
@@ -178,6 +184,11 @@ class Mp4Sink:
             "format": "mp4",
             "encoder": "ffmpeg",
             "ffmpeg_version": self.version[0] if self.version else None,
+            "ffmpeg_args": self.args,
+            "reproducible": (
+                "byte-identical output is expected only for the same ffmpeg version (and build) "
+                "with the same arguments and frames"
+            ),
             "codec": "libx264",
             "pix_fmt": "yuv420p",
             "crf": MP4_CRF,
