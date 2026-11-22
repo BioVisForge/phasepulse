@@ -18,7 +18,9 @@ def test_validate_time_ok() -> None:
 
 def test_validate_time_reports_first_violation() -> None:
     issue = _core.validate_time(f64(0, 1, 1, 0.5), offs(0, 4))
-    assert issue == _core.TimeIssue("not_increasing", trajectory=0, sample=2, previous=1.0, value=1.0)
+    assert issue == _core.TimeIssue(
+        "not_increasing", trajectory=0, sample=2, previous=1.0, value=1.0
+    )
 
 
 def test_validate_time_nonfinite_has_nan_previous_for_first_sample() -> None:

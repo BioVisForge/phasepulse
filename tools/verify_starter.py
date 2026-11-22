@@ -1,6 +1,6 @@
 """Basic stdlib self-check for this Claude Code kit (not an implementation test)."""
-from pathlib import Path
 import csv
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NEEDED = [

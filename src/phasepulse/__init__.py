@@ -10,6 +10,8 @@ from .errors import (
     StateSelectionError,
     TimeOrderError,
 )
+from .io import read_csv
+from .model import TrajectorySet
 
 try:
     __version__ = version("phasepulse")
@@ -23,5 +25,7 @@ __all__ = [
     "RenderError",
     "StateSelectionError",
     "TimeOrderError",
+    "TrajectorySet",
     "__version__",
+    "read_csv",
 ]

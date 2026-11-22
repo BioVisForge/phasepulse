@@ -33,7 +33,6 @@ class TimeIssue:
     value: float
 
 
-
 def validate_time(time: NDArray[np.float64], offsets: NDArray[np.int64]) -> TimeIssue | None:
     """Return the first time violation, or ``None`` if every trajectory's time is valid."""
     issue = _rust.validate_time(time, offsets)
