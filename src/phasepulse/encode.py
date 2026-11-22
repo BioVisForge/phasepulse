@@ -6,6 +6,7 @@ or interrupted encode never leaves a partial output. There is no silent format f
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -183,7 +184,11 @@ class Mp4Sink:
         }
 
     def abort(self) -> None:
-        """Stop ffmpeg and delete the partial file."""
+        """Stop ffmpeg, release its pipe and delete the partial file (safe to call twice)."""
+        stdin = self._proc.stdin
+        if stdin is not None and not stdin.closed:
+            with contextlib.suppress(OSError):  # BrokenPipeError when ffmpeg already exited
+                stdin.close()
         if self._proc.poll() is None:
             self._proc.kill()
             self._proc.wait()
