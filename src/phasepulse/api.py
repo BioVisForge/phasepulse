@@ -18,6 +18,7 @@ from .model import TrajectorySet
 from .render import (
     DEFAULT_AZIM,
     DEFAULT_ELEV,
+    FIDELITY_RC,
     check_output,
     environment,
     render_static,
@@ -111,7 +112,7 @@ def render_info(
         if show_markers
         else "none",
         "equal_aspect": equal_aspect,
-        "path_simplify": False,
+        "path_simplify": bool(FIDELITY_RC["path.simplify"]),
         "title": title,
         # mplot3d orders whole trajectories (one collection each) by their nearest point;
         # crossing curves can be drawn in the wrong front/back order (tests/test_render3d.py).

@@ -42,3 +42,33 @@ def test_svg_path_vertices_equal_drawn_samples(tmp_path: Path, axes: tuple[str, 
 def test_metadata_records_disabled_path_simplification(tmp_path: Path) -> None:
     result = plot_phase(long_gapped(), axes=("x", "y"), output=tmp_path / "l.svg")
     assert result.metadata["render"]["path_simplify"] is False
+
+
+def zigzag_with_spikes() -> TrajectorySet:
+    # 400 samples of a sharp zigzag (alternating +-1) with single-sample spikes to +-50: every
+    # vertex is a corner. Simplification, smoothing or decimation would visibly move these.
+    n = 400
+    t = np.arange(n, dtype=float)
+    y = np.where(np.arange(n) % 2 == 0, -1.0, 1.0)
+    y[[57, 211, 333]] = [50.0, -50.0, 50.0]
+    return TrajectorySet.from_arrays(np.column_stack([t, y]), time=t, states=["x", "y"])
+
+
+def test_sharp_corners_and_spikes_reach_the_svg_exactly(tmp_path: Path) -> None:
+    from phasepulse.geometry import prepare
+    from phasepulse.render import render_static, save_figure
+
+    ts = zigzag_with_spikes()
+    fig = render_static(ts, prepare(ts, ("x", "y")), dpi=72)  # 72 dpi: SVG units equal pixels
+    out = tmp_path / "zigzag.svg"
+    save_figure(fig, out)
+    ax = fig.axes[0]
+    expected = ax.transData.transform(ts.values)
+    expected[:, 1] = fig.bbox.height - expected[:, 1]  # SVG y axis points down
+    root = ET.parse(out).getroot()
+    group = next(g for g in root.iter(f"{SVG}g") if g.get("id") == "line:trajectory")
+    (path,) = group.iter(f"{SVG}path")
+    nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", path.get("d", ""))]
+    got = np.array(nums).reshape(-1, 2)
+    assert got.shape == expected.shape
+    np.testing.assert_allclose(got, expected, atol=1e-3)  # SVG stores 6 significant decimals

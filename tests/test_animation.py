@@ -110,13 +110,24 @@ def test_single_time_point_cannot_be_animated() -> None:
 # ----------------------------------------------------------------------------- per-frame state
 
 
-@pytest.mark.parametrize("fixture", ["orbit", "gaps", "ragged"])
+def zigzag() -> TrajectorySet:
+    """Sharp corners and single-sample spikes, irregular time, a 2-sample gap."""
+    t = np.cumsum(np.r_[0.0, np.random.default_rng(3).uniform(0.01, 0.3, 149)])
+    y = np.where(np.arange(150) % 2 == 0, -1.0, 1.0)
+    y[[20, 90]] = [25.0, -25.0]
+    y[60:62] = np.nan
+    return TrajectorySet.from_arrays(
+        np.column_stack([np.arange(150.0), y]), time=t, states=["x", "y"]
+    )
+
+
+@pytest.mark.parametrize("fixture", ["orbit", "gaps", "ragged", "zigzag"])
 def test_each_frame_matches_the_rust_cursor_and_draws_exactly_up_to_it(
     fixture: str, orbit_csv: Path, gaps_csv: Path
 ) -> None:
     ts = {"orbit": lambda: read_csv(orbit_csv, trajectory="trajectory"),
           "gaps": lambda: read_csv(gaps_csv, trajectory="trajectory"),
-          "ragged": ragged}[fixture]()  # fmt: skip
+          "ragged": ragged, "zigzag": zigzag}[fixture]()  # fmt: skip
     geom = prepare(ts, ("x", "y"))
     plan = plan_frames(ts, fps=10.0, n_frames=37)
     scene = PhaseScene(ts, geom, head=True)

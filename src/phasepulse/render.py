@@ -51,6 +51,15 @@ _SAVE_METADATA = {
 }
 
 
+#: Rendering settings active whenever PhasePulse builds or saves a figure (see ``_fidelity_rc``).
+#: The metadata reports ``path.simplify`` from here, so the record cannot drift from what ran.
+FIDELITY_RC: dict[str, Any] = {
+    "path.simplify": False,
+    "svg.hashsalt": "phasepulse",
+    "svg.fonttype": "path",
+}
+
+
 def _fidelity_rc() -> Any:
     """Rendering settings that must hold whenever PhasePulse builds or saves a figure.
 
@@ -59,9 +68,7 @@ def _fidelity_rc() -> Any:
     ``Path`` is created, so it must be active while artists are built, not only while saving.
     ``svg.hashsalt``/``svg.fonttype``: byte-reproducible SVG with glyphs embedded as paths.
     """
-    return mpl.rc_context(
-        {"path.simplify": False, "svg.hashsalt": "phasepulse", "svg.fonttype": "path"}
-    )
+    return mpl.rc_context(dict(FIDELITY_RC))
 
 
 def environment() -> dict[str, Any]:
