@@ -458,3 +458,61 @@ def test_ended_trajectory_with_trail_stays_frozen() -> None:
         assert later.segments[0] == at_end.segments[0]
         assert later.lo[0] == at_end.lo[0] and later.hi[0] == at_end.hi[0]
     assert states[10].segments[1] == [(14, 16)]  # the running trajectory still slides: 8 < t <= 10
+
+
+# ----------------------------------------------------------------------------- GIF frame cap (300)
+
+
+def test_gif_exactly_300_frames_is_allowed_and_cap_recorded(
+    orbit_csv: Path, tmp_path: Path
+) -> None:
+    result = animate_phase(
+        orbit_csv,
+        trajectory="trajectory",
+        output=tmp_path / "cap.gif",
+        n_frames=300,
+        dpi=12,
+        time_label=True,
+    )
+    with Image.open(tmp_path / "cap.gif") as im:
+        assert im.n_frames == 300
+    enc = result.metadata["animation"]["encoder"]
+    assert enc["max_frames"] == 300
+    assert enc["frames_in_file"] == 300
+
+
+@pytest.mark.parametrize(
+    "frames_kwargs",
+    [
+        {"n_frames": 301},
+        {"fps": 20.0, "duration": 15.05},
+        {"fps": 61.0},
+    ],  # 301, 301, default 5 s -> 305
+)
+def test_gif_over_300_frames_is_rejected_before_rendering(
+    orbit_csv: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    frames_kwargs: dict[str, float],
+) -> None:
+    def no_work(*args: object, **kwargs: object) -> None:
+        raise AssertionError("data was read or rendering started before the frame cap was checked")
+
+    monkeypatch.setattr("phasepulse.animation._load", no_work)
+    monkeypatch.setattr("phasepulse.animation.PhaseScene", no_work)
+    with pytest.raises(
+        InputError, match=r"GIF output is limited to 300 frames \(requested 30[15], from [a-z_ 5]+\).*\.mp4"
+    ):
+        animate_phase(
+            orbit_csv, trajectory="trajectory", output=tmp_path / "big.gif", **frames_kwargs
+        )  # type: ignore[arg-type]
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+def test_mp4_is_not_capped(orbit_csv: Path, tmp_path: Path) -> None:
+    result = animate_phase(
+        orbit_csv, trajectory="trajectory", output=tmp_path / "long.mp4", n_frames=301, dpi=12
+    )
+    assert result.metadata["animation"]["n_frames"] == 301
+    assert "max_frames" not in result.metadata["animation"]["encoder"]

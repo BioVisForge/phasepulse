@@ -317,3 +317,24 @@ def test_cli_animate_mp4_without_ffmpeg_exits_2(
     assert code == 2
     assert "EncoderNotFoundError" in capsys.readouterr().err
     assert not (tmp_path / "o.mp4").exists()
+
+
+def test_cli_animate_gif_over_cap_exits_2_and_suggests_mp4(
+    orbit_csv: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(
+        [
+            "animate",
+            str(orbit_csv),
+            "--trajectory-id",
+            "trajectory",
+            "--n-frames",
+            "301",
+            "-o",
+            str(tmp_path / "o.gif"),
+        ]
+    )
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "GIF output is limited to 300 frames" in err and ".mp4" in err
+    assert not (tmp_path / "o.gif").exists()

@@ -21,6 +21,9 @@ from numpy.typing import NDArray
 from .errors import EncoderNotFoundError, RenderError
 
 ANIMATION_FORMATS = (".gif", ".mp4")
+#: Pillow holds every GIF frame in memory (about width x height bytes each), so GIFs are capped.
+#: There is deliberately no override; longer animations should be written as MP4.
+GIF_MAX_FRAMES = 300
 MP4_CRF = 18
 MP4_PRESET = "medium"
 
@@ -107,6 +110,7 @@ class GifSink:
             "frame_delay_ms": self.delay_ms,
             "effective_fps": 1000.0 / self.delay_ms,
             "frames_in_file": frames_in_file,
+            "max_frames": GIF_MAX_FRAMES,
             "palette": "one 256-colour median-cut palette from the final frame, no dithering",
             "buffering": "Pillow holds every palettised frame in memory until the file is written",
         }

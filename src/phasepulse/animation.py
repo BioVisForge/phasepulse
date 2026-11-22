@@ -22,7 +22,14 @@ from numpy.typing import NDArray
 
 from . import _core
 from .api import DataSource, _load, render_info
-from .encode import ANIMATION_FORMATS, FrameSink, GifSink, Mp4Sink, require_ffmpeg
+from .encode import (
+    ANIMATION_FORMATS,
+    GIF_MAX_FRAMES,
+    FrameSink,
+    GifSink,
+    Mp4Sink,
+    require_ffmpeg,
+)
 from .errors import InputError
 from .geometry import Axis, PreparedGeometry, prepare
 from .metadata import build_metadata, sidecar_path, write_metadata
@@ -82,6 +89,40 @@ def _positive(value: float, name: str, what: str) -> float:
     return float(value)
 
 
+def frame_count(
+    *, fps: float, duration: float | None, n_frames: int | None
+) -> tuple[float, int, str]:
+    """Validate the frame options and return ``(fps, n_frames, source)`` (needs no data)."""
+    rate = _positive(fps, "fps", "frames per second of video")
+    if duration is not None and n_frames is not None:
+        raise InputError("pass either duration or n_frames, not both")
+    if n_frames is not None:
+        if (
+            isinstance(n_frames, bool)
+            or not isinstance(n_frames, (int, np.integer))
+            or n_frames < 2
+        ):
+            raise InputError(f"n_frames must be an integer >= 2, got {n_frames!r}")
+        return rate, int(n_frames), "n_frames"
+    seconds = (
+        DEFAULT_DURATION_S
+        if duration is None
+        else _positive(duration, "duration", "seconds of video")
+    )
+    source = "duration" if duration is not None else "default duration 5 s"
+    return rate, max(2, round(rate * seconds)), source
+
+
+def check_gif_frames(count: int, source: str) -> None:
+    """Refuse GIFs above :data:`GIF_MAX_FRAMES` (Pillow buffers every GIF frame in memory)."""
+    if count > GIF_MAX_FRAMES:
+        raise InputError(
+            f"GIF output is limited to {GIF_MAX_FRAMES} frames (requested {count}, from {source}), "
+            "because Pillow keeps every GIF frame in memory until the file is written. Write .mp4 "
+            "instead (frames stream to ffmpeg), or lower n_frames / duration / fps."
+        )
+
+
 def plan_frames(
     ts: TrajectorySet,
     *,
@@ -94,25 +135,7 @@ def plan_frames(
     Give ``fps`` plus either ``duration`` (seconds of video; ``n_frames = round(fps * duration)``)
     or ``n_frames``. With neither, the duration defaults to 5 s.
     """
-    rate = _positive(fps, "fps", "frames per second of video")
-    if duration is not None and n_frames is not None:
-        raise InputError("pass either duration or n_frames, not both")
-    if n_frames is not None:
-        if (
-            isinstance(n_frames, bool)
-            or not isinstance(n_frames, (int, np.integer))
-            or n_frames < 2
-        ):
-            raise InputError(f"n_frames must be an integer >= 2, got {n_frames!r}")
-        count, source = int(n_frames), "n_frames"
-    else:
-        seconds = (
-            DEFAULT_DURATION_S
-            if duration is None
-            else _positive(duration, "duration", "seconds of video")
-        )
-        count = max(2, round(rate * seconds))
-        source = "duration" if duration is not None else "default duration 5 s"
+    rate, count, source = frame_count(fps=fps, duration=duration, n_frames=n_frames)
     t_min = float(np.min(ts.time[ts.offsets[:-1]]))
     t_max = float(np.max(ts.time[ts.offsets[1:] - 1]))
     if not t_max > t_min:
@@ -287,6 +310,9 @@ def animate_phase(
     out = Path(output)
     check_animation_output(out)
     _check_trail(trail)
+    _, count, source = frame_count(fps=fps, duration=duration, n_frames=n_frames)
+    if out.suffix.lower() == ".gif":
+        check_gif_frames(count, source)  # before any data is read or anything is rendered
     ts = _load(
         data, time=time, trajectory=trajectory, states=states, units=units, time_unit=time_unit
     )
