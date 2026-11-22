@@ -215,3 +215,105 @@ def test_cli_backward_time_within_trajectory_exits_2(
     assert "t=1.5 follows t=2" in err
     assert "never reorders" in err
     assert not (tmp_path / "o.svg").exists()
+
+
+def test_cli_animate_gif(
+    orbit_csv: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "o.gif"
+    code = main(
+        [
+            "animate",
+            str(orbit_csv),
+            "--trajectory-id",
+            "trajectory",
+            "--x",
+            "x",
+            "--y",
+            "y",
+            "--fps",
+            "8",
+            "--n-frames",
+            "5",
+            "--dpi",
+            "40",
+            "--time-unit",
+            "s",
+            "-o",
+            str(out),
+        ]
+    )
+    assert code == 0
+    meta = json.loads((tmp_path / "o.gif.metadata.json").read_text())
+    assert (meta["animation"]["fps"], meta["animation"]["n_frames"]) == (8.0, 5)
+    assert meta["time_unit"] == "s"
+    assert str(out) in capsys.readouterr().out
+
+
+def test_cli_animate_duration_trail_and_3d(orbit_csv: Path, tmp_path: Path) -> None:
+    out = tmp_path / "o3.gif"
+    code = main(
+        [
+            "animate",
+            str(orbit_csv),
+            "--trajectory-id",
+            "trajectory",
+            "--z",
+            "z",
+            "--fps",
+            "4",
+            "--duration",
+            "1",
+            "--trail",
+            "2.5",
+            "--no-head",
+            "--no-time-label",
+            "--dpi",
+            "30",
+            "-o",
+            str(out),
+        ]
+    )
+    assert code == 0
+    anim = json.loads((tmp_path / "o3.gif.metadata.json").read_text())["animation"]
+    assert (anim["n_frames"], anim["n_frames_source"], anim["trail"], anim["head_marker"]) == (
+        4,
+        "duration",
+        2.5,
+        None,
+    )
+
+
+def test_cli_animate_duration_and_n_frames_are_exclusive(
+    orbit_csv: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(
+            [
+                "animate",
+                str(orbit_csv),
+                "-o",
+                str(tmp_path / "o.gif"),
+                "--duration",
+                "1",
+                "--n-frames",
+                "3",
+            ]
+        )
+    assert exc.value.code == 2
+    assert "not allowed with argument" in capsys.readouterr().err
+
+
+def test_cli_animate_mp4_without_ffmpeg_exits_2(
+    orbit_csv: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("phasepulse.encode.shutil.which", lambda name: None)
+    code = main(
+        ["animate", str(orbit_csv), "--trajectory-id", "trajectory", "-o", str(tmp_path / "o.mp4")]
+    )
+    assert code == 2
+    assert "EncoderNotFoundError" in capsys.readouterr().err
+    assert not (tmp_path / "o.mp4").exists()

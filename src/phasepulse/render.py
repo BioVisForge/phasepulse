@@ -394,7 +394,9 @@ def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = Fa
                 )
             )
             labels.append(label)
-    if head:
+    if head and show_markers:
+        # Only next to the start/end entries, which are wider: the legend width (and therefore the
+        # axes layout) is then identical to the static plot's, so the final frame matches it.
         handles.append(
             Line2D(
                 [],
@@ -406,7 +408,7 @@ def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = Fa
                 markersize=7.5,
             )
         )
-        labels.append("current sample (t \u2264 frame time)")
+        labels.append("current sample")
     # Outside the axes so legend markers can never be mistaken for data points.
     ax.legend(
         handles,

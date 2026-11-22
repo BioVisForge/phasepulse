@@ -30,3 +30,7 @@ class OptionalDependencyError(PhasePulseError, ImportError):
 
 class PhasePulseWarning(UserWarning):
     """Something was valid but will not appear as the user may expect (e.g. nothing drawable)."""
+
+
+class EncoderNotFoundError(PhasePulseError):
+    """A required media encoder (e.g. the ffmpeg executable) is not available."""

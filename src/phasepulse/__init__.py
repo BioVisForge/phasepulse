@@ -3,8 +3,10 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from .adapters import from_jax, from_pandas, from_scipy, from_xarray
+from .animation import AnimationResult, animate_phase
 from .api import PlotResult, plot_phase, validate_trajectories
 from .errors import (
+    EncoderNotFoundError,
     InputError,
     OptionalDependencyError,
     PhasePulseError,
@@ -22,6 +24,8 @@ except PackageNotFoundError:  # pragma: no cover - only when running from an uni
     __version__ = "0+unknown"
 
 __all__ = [
+    "AnimationResult",
+    "EncoderNotFoundError",
     "InputError",
     "OptionalDependencyError",
     "PhasePulseError",
@@ -32,6 +36,7 @@ __all__ = [
     "TimeOrderError",
     "TrajectorySet",
     "__version__",
+    "animate_phase",
     "from_jax",
     "from_pandas",
     "from_scipy",

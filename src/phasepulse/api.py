@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from .errors import InputError
-from .geometry import Axis, prepare
+from .geometry import Axis, PreparedGeometry, prepare
 from .io import read_csv
 from .metadata import build_metadata, sidecar_path, write_metadata
 from .model import TrajectorySet
@@ -86,6 +86,42 @@ def _load(
     )
 
 
+def render_info(
+    out: Path,
+    geom: PreparedGeometry,
+    *,
+    title: str | None,
+    show_markers: bool,
+    equal_aspect: bool,
+    figsize: tuple[float, float],
+    dpi: int,
+    elev: float,
+    azim: float,
+) -> dict[str, Any]:
+    """The ``render`` block of the metadata, shared by figures and animations."""
+    three_d = len(geom.axes) == 3
+    return {
+        **environment(),
+        "backend": "matplotlib",
+        "format": out.suffix.lower().lstrip("."),
+        "figsize_in": list(figsize),
+        "dpi": dpi,
+        "markers": "start=open circle at first finite sample, end=filled square at last "
+        "finite sample"
+        if show_markers
+        else "none",
+        "equal_aspect": equal_aspect,
+        "path_simplify": False,
+        "title": title,
+        # mplot3d orders whole trajectories (one collection each) by their nearest point;
+        # crossing curves can be drawn in the wrong front/back order (tests/test_render3d.py).
+        "depth_sorting": "per-trajectory (approximate)" if three_d else None,
+        "camera": {"elev": float(elev), "azim": float(azim), "projection": "persp"}
+        if three_d
+        else None,
+    }
+
+
 def plot_phase(
     data: DataSource,
     *,
@@ -151,26 +187,17 @@ def plot_phase(
         geom,
         output=out,
         markers=show_markers,
-        render={
-            **environment(),
-            "backend": "matplotlib",
-            "format": out.suffix.lower().lstrip("."),
-            "figsize_in": list(figsize),
-            "dpi": dpi,
-            "markers": "start=open circle at first finite sample, end=filled square at last "
-            "finite sample"
-            if show_markers
-            else "none",
-            "equal_aspect": equal_aspect,
-            "path_simplify": False,
-            "title": title,
-            # mplot3d orders whole trajectories (one collection each) by their nearest point;
-            # crossing curves can be drawn in the wrong front/back order (tests/test_render3d.py).
-            "depth_sorting": "per-trajectory (approximate)" if len(geom.axes) == 3 else None,
-            "camera": {"elev": float(elev), "azim": float(azim), "projection": "persp"}
-            if len(geom.axes) == 3
-            else None,
-        },
+        render=render_info(
+            out,
+            geom,
+            title=title,
+            show_markers=show_markers,
+            equal_aspect=equal_aspect,
+            figsize=figsize,
+            dpi=dpi,
+            elev=elev,
+            azim=azim,
+        ),
     )
     meta_path = write_metadata(sidecar_path(out), meta) if metadata else None
     return PlotResult(output=out, metadata_path=meta_path, metadata=meta)

@@ -1,4 +1,4 @@
-"""Command-line interface: ``phasepulse plot`` and ``phasepulse validate``.
+"""Command-line interface: ``phasepulse plot``, ``phasepulse animate`` and ``phasepulse validate``.
 
 Exit codes: 0 success; 2 invalid input or usage (one-line message on stderr, no traceback).
 Unexpected internal errors propagate with a traceback so they can be reported.
@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
+from .animation import animate_phase
 from .api import plot_phase, validate_trajectories
 from .errors import PhasePulseError
 
@@ -78,6 +79,43 @@ def _parser() -> argparse.ArgumentParser:
         "--no-metadata", action="store_true", help="do not write <output>.metadata.json"
     )
 
+    animate = commands.add_parser(
+        "animate", help="animate trajectories growing in physical time (GIF, or MP4 via ffmpeg)"
+    )
+    _add_input_options(animate)
+    animate.add_argument(
+        "--x", default="x", help="state on the horizontal axis (default: %(default)s)"
+    )
+    animate.add_argument(
+        "--y", default="y", help="state on the vertical axis (default: %(default)s)"
+    )
+    animate.add_argument("--z", help="optional third state; animates in 3D")
+    animate.add_argument("--output", "-o", type=Path, required=True, help=".gif or .mp4")
+    animate.add_argument(
+        "--fps", type=float, default=20.0, help="video frames per second (default: %(default)s)"
+    )
+    length = animate.add_mutually_exclusive_group()
+    length.add_argument(
+        "--duration", type=float, help="video seconds (default: 5 s worth of frames)"
+    )
+    length.add_argument("--n-frames", type=int, help="number of frames")
+    animate.add_argument(
+        "--trail", type=float, help="show only samples newer than this physical-time span"
+    )
+    animate.add_argument("--no-head", action="store_true", help="no current-sample marker")
+    animate.add_argument("--no-time-label", action="store_true", help="no physical-time label")
+    animate.add_argument("--no-markers", action="store_true", help="omit start/end markers")
+    animate.add_argument("--title")
+    animate.add_argument("--equal-aspect", action="store_true", help="same scale on both axes")
+    animate.add_argument("--elev", type=float, default=25.0, help="3D camera elevation, degrees")
+    animate.add_argument("--azim", type=float, default=-60.0, help="3D camera azimuth, degrees")
+    animate.add_argument("--width", type=float, default=6.0, help="inches (default: %(default)s)")
+    animate.add_argument("--height", type=float, default=5.0, help="inches (default: %(default)s)")
+    animate.add_argument("--dpi", type=int, default=100, help="(default: %(default)s)")
+    animate.add_argument(
+        "--no-metadata", action="store_true", help="do not write <output>.metadata.json"
+    )
+
     validate = commands.add_parser("validate", help="check input and print a JSON report")
     _add_input_options(validate)
     return parser
@@ -112,6 +150,30 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(result.output)
             if result.metadata_path is not None:
                 print(result.metadata_path)
+        elif args.command == "animate":
+            anim = animate_phase(
+                args.input,
+                output=args.output,
+                axes=(args.x, args.y) if args.z is None else (args.x, args.y, args.z),
+                fps=args.fps,
+                duration=args.duration,
+                n_frames=args.n_frames,
+                trail=args.trail,
+                head=not args.no_head,
+                time_label=not args.no_time_label,
+                show_markers=not args.no_markers,
+                title=args.title,
+                equal_aspect=args.equal_aspect,
+                figsize=(args.width, args.height),
+                dpi=args.dpi,
+                elev=args.elev,
+                azim=args.azim,
+                metadata=not args.no_metadata,
+                **common,
+            )
+            print(anim.output)
+            if anim.metadata_path is not None:
+                print(anim.metadata_path)
         else:
             print(json.dumps(validate_trajectories(args.input, **common), indent=2))
     except PhasePulseError as error:
