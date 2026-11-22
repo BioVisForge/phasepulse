@@ -35,12 +35,12 @@ user authorization).
 | 2 | Name availability check PyPI/crates/GitHub | M0 | — | — | implemented (trademark NOT RUN) |
 | 3 | Competitive capability benchmark | M0 | — | — | implemented (`competitive-benchmark.md`) |
 | 4 | Scientific spec, input contract, architecture ADRs | M0 | — | — | implemented |
-| 5 | Cargo/maturin/uv scaffold, PyO3 0.30 smoke build | M1 core | S1 | — | planned → see slice report |
-| 6 | Rust `validate_time` + error mapping | M1 | S1 | 5 | planned |
-| 7 | Rust gap segmentation + bounds | M1 | S1 | 5 | planned |
-| 8 | `TrajectorySet` + CSV/TSV reader | M1 | S1 | 6 | planned |
-| 9 | Static 2D renderer, metadata sidecar, `plot_phase` | M1 | S1 | 7, 8 | planned |
-| 10 | CLI `plot`/`validate` | M1 | S1 | 9 | planned |
+| 5 | Cargo/maturin/uv scaffold, PyO3 0.30 smoke build | M1 core | S1 | — | tested (`docs/reports/slice-01-csv-to-svg.md`) |
+| 6 | Rust `validate_time` + error mapping | M1 | S1 | 5 | tested (`docs/reports/slice-01-csv-to-svg.md`) |
+| 7 | Rust gap segmentation + bounds | M1 | S1 | 5 | tested (`docs/reports/slice-01-csv-to-svg.md`) |
+| 8 | `TrajectorySet` + CSV/TSV reader | M1 | S1 | 6 | tested (`docs/reports/slice-01-csv-to-svg.md`) |
+| 9 | Static 2D renderer, metadata sidecar, `plot_phase` | M1 | S1 | 7, 8 | tested (`docs/reports/slice-01-csv-to-svg.md`) |
+| 10 | CLI `plot`/`validate` | M1 | S1 | 9 | tested (`docs/reports/slice-01-csv-to-svg.md`) |
 | 11 | 3D static portraits | M1 | S2 | 9 | planned |
 | 12 | NumPy batch/ragged + NPZ adapters | M1 | S3 | 8 | planned |
 | 13 | pandas/xarray adapters (lazy) | M1 | S3 | 8 | planned |

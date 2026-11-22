@@ -1,2 +1,37 @@
-# phasepulse
-Computed, labeled dynamical trajectories as reproducible 2D/3D phase-space figures, movies.
+# PhasePulse
+
+Reproducible 2D/3D phase-space figures and movies from precomputed, labelled dynamical trajectories.
+
+> **Status: pre-release (0.1.0.dev0), not on PyPI.** Implemented and tested so far: 2D static phase
+> portraits (SVG/PNG/PDF) from CSV/TSV or NumPy arrays, with ragged irregular time, gap-aware lines and
+> a metadata sidecar. 3D, animation, more input adapters and docs are planned
+> (`docs/decisions/0004-roadmap-and-milestones.md`). PhasePulse is visualization-only: it never
+> integrates, interpolates, reorders or analyses trajectories.
+
+## Install from source
+
+```bash
+uv sync && uv run maturin develop --uv
+```
+
+Requires a Rust toolchain and Python ≥ 3.11.
+
+## Use
+
+```bash
+phasepulse plot examples/phase_orbit.csv --x x --y y --trajectory-id trajectory -o orbit.svg
+phasepulse validate examples/phase_with_gaps.csv --trajectory-id trajectory
+```
+
+```python
+from phasepulse import plot_phase
+
+plot_phase("examples/phase_orbit.csv", axes=("x", "y"), trajectory="trajectory", output="orbit.svg")
+```
+
+Each figure is written with `<figure>.metadata.json` stating the input hash, selected axes, units, gap
+counts per trajectory and that no interpolation, decimation or resampling was applied.
+
+## License
+
+MIT, see [`LICENSE`](LICENSE).

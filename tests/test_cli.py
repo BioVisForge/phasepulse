@@ -1,0 +1,168 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from phasepulse import __version__
+from phasepulse.cli import main
+
+
+def test_cli_plot_orbit(
+    orbit_csv: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "orbit.svg"
+    code = main(
+        [
+            "plot",
+            str(orbit_csv),
+            "--x",
+            "x",
+            "--y",
+            "y",
+            "--trajectory-id",
+            "trajectory",
+            "-o",
+            str(out),
+        ]
+    )
+    assert code == 0
+    assert out.read_bytes().startswith(b"<?xml")
+    assert (tmp_path / "orbit.svg.metadata.json").is_file()
+    assert str(out) in capsys.readouterr().out
+
+
+def test_cli_validate_json(gaps_csv: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["validate", str(gaps_csv), "--trajectory-id", "trajectory"])
+    assert code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["valid"] is True
+    assert report["trajectories"][0]["nonfinite"] == {"x": 3, "y": 0}
+
+
+def test_cli_input_error_exit_2_no_traceback(
+    write_csv, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:  # type: ignore[no-untyped-def]
+    path = write_csv("time,x,y\n0,1,1\n0,2,2\n")
+    code = main(["plot", str(path), "--x", "x", "--y", "y", "-o", str(tmp_path / "o.svg")])
+    assert code == 2
+    err = capsys.readouterr().err
+    assert err.startswith("phasepulse: error: TimeOrderError: ")
+    assert "file line 3" in err
+    assert "Traceback" not in err
+
+
+def test_cli_validate_reports_invalid_input(write_csv, capsys: pytest.CaptureFixture[str]) -> None:  # type: ignore[no-untyped-def]
+    code = main(["validate", str(write_csv("time,x\n0,abc\n"))])
+    assert code == 2
+    assert "is not a number" in capsys.readouterr().err
+
+
+def test_unsupported_extension_message(
+    orbit_csv: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(
+        ["plot", str(orbit_csv), "--trajectory-id", "trajectory", "-o", str(tmp_path / "o.gif")]
+    )
+    assert code == 2
+    assert "unsupported output format '.gif'" in capsys.readouterr().err
+
+
+def test_cli_unit_parsing(orbit_csv: Path, tmp_path: Path) -> None:
+    out = tmp_path / "o.svg"
+    main(
+        [
+            "plot",
+            str(orbit_csv),
+            "--trajectory-id",
+            "trajectory",
+            "-o",
+            str(out),
+            "--unit",
+            "x=mM",
+            "--unit",
+            "y=µM",
+            "--time-unit",
+            "s",
+            "--states",
+            "x,y",
+        ]
+    )
+    meta = json.loads((tmp_path / "o.svg.metadata.json").read_text(encoding="utf-8"))
+    assert meta["units"] == {"x": "mM", "y": "µM"}
+    assert meta["time_unit"] == "s"
+    assert meta["input"]["states"] == ["x", "y"]
+
+
+def test_cli_bad_unit_syntax(
+    orbit_csv: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["plot", str(orbit_csv), "-o", str(tmp_path / "o.svg"), "--unit", "mM"])
+    assert exc.value.code == 2
+    assert "expected NAME=UNIT" in capsys.readouterr().err
+
+
+def test_cli_no_metadata_and_options(orbit_csv: Path, tmp_path: Path) -> None:
+    out = tmp_path / "o.png"
+    code = main(
+        [
+            "plot",
+            str(orbit_csv),
+            "--trajectory-id",
+            "trajectory",
+            "-o",
+            str(out),
+            "--no-metadata",
+            "--title",
+            "T",
+            "--equal-aspect",
+            "--no-markers",
+            "--width",
+            "4",
+            "--height",
+            "3",
+            "--dpi",
+            "50",
+        ]
+    )
+    assert code == 0
+    assert out.read_bytes()[16:24] == (200).to_bytes(4, "big") + (150).to_bytes(4, "big")
+    assert not (tmp_path / "o.png.metadata.json").exists()
+
+
+def test_version(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == f"phasepulse {__version__}"
+
+
+def test_no_command_prints_usage(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main([])
+    assert exc.value.code == 2
+
+
+def test_python_dash_m_entry_point(orbit_csv: Path, tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    out = tmp_path / "m.svg"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "phasepulse",
+            "plot",
+            str(orbit_csv),
+            "--trajectory-id",
+            "trajectory",
+            "-o",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert out.is_file()
