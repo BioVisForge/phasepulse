@@ -63,3 +63,16 @@ def test_prepare_geometry_column_out_of_range() -> None:
 def test_prepare_geometry_requires_2d_contiguous() -> None:
     with pytest.raises(ValueError, match="C-contiguous"):
         _core.prepare_geometry(np.zeros((3, 4))[:, ::2], offs(0, 3), [0, 1])
+
+
+def test_clip_segments_wrapper() -> None:
+    start, stop, traj = offs(0, 11), offs(8, 21), offs(0, 0)
+    clipped = _core.clip_segments(start, stop, traj, offs(5), offs(16))
+    assert clipped.start.tolist() == [5, 11]
+    assert clipped.stop.tolist() == [8, 16]
+    assert clipped.trajectory.tolist() == [0, 0]
+
+
+def test_clip_segments_shape_error() -> None:
+    with pytest.raises(ValueError, match="inconsistent"):
+        _core.clip_segments(offs(0), offs(1, 2), offs(0), offs(0), offs(1))

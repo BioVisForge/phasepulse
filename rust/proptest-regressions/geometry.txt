@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc b6b0aa754b678c26cacffda166b383ec713af6b56458bf63801d2d374f99a94e # shrinks to mask = [false], cut = {}
+cc 0d4ca1034e31fda1f9a05d698b65808836509704b44cca802275bb3ddba6f91f # shrinks to mask = [false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false], a = 189, b = 3

@@ -124,11 +124,41 @@ fn time_cursor<'py>(
     Ok(array.into_pyarray(py))
 }
 
+type Clipped<'py> = (
+    Bound<'py, PyArray1<i64>>,
+    Bound<'py, PyArray1<i64>>,
+    Bound<'py, PyArray1<i64>>,
+);
+
+/// Clip segments to per-trajectory row windows `[lo[j], hi[j])` (one call per frame).
+#[pyfunction]
+fn clip_segments<'py>(
+    py: Python<'py>,
+    start: PyReadonlyArray1<'py, i64>,
+    stop: PyReadonlyArray1<'py, i64>,
+    trajectory: PyReadonlyArray1<'py, i64>,
+    lo: PyReadonlyArray1<'py, i64>,
+    hi: PyReadonlyArray1<'py, i64>,
+) -> PyResult<Clipped<'py>> {
+    let (start, stop) = (contiguous(&start, "start")?, contiguous(&stop, "stop")?);
+    let trajectory = contiguous(&trajectory, "trajectory")?;
+    let (lo, hi) = (contiguous(&lo, "lo")?, contiguous(&hi, "hi")?);
+    let clipped = py
+        .detach(|| geometry::clip_segments(start, stop, trajectory, lo, hi))
+        .map_err(|_| PyValueError::new_err("inconsistent segment or window arrays"))?;
+    Ok((
+        clipped.start.into_pyarray(py),
+        clipped.stop.into_pyarray(py),
+        clipped.trajectory.into_pyarray(py),
+    ))
+}
+
 #[pymodule]
 fn _rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_function(wrap_pyfunction!(validate_time, module)?)?;
     module.add_function(wrap_pyfunction!(prepare_geometry, module)?)?;
     module.add_function(wrap_pyfunction!(time_cursor, module)?)?;
+    module.add_function(wrap_pyfunction!(clip_segments, module)?)?;
     Ok(())
 }

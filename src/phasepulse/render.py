@@ -7,6 +7,7 @@ sample or a trajectory boundary, and isolated finite samples are drawn as point 
 from __future__ import annotations
 
 import warnings
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -109,131 +110,270 @@ def render_static(
     individual segments, so crossing trajectories may be drawn in the wrong front/back order
     (metadata ``render.depth_sorting = "per-trajectory (approximate)"``). 2D output is exact.
     """
-    with _fidelity_rc():
-        return _render(
-            ts,
-            geom,
-            title=title,
-            show_markers=show_markers,
-            equal_aspect=equal_aspect,
-            figsize=figsize,
-            dpi=dpi,
-            elev=elev,
-            azim=azim,
-        )
+    scene = PhaseScene(
+        ts,
+        geom,
+        title=title,
+        show_markers=show_markers,
+        equal_aspect=equal_aspect,
+        figsize=figsize,
+        dpi=dpi,
+        elev=elev,
+        azim=azim,
+    )
+    return scene.figure
 
 
-def _render(
-    ts: TrajectorySet,
-    geom: PreparedGeometry,
-    *,
-    title: str | None,
-    show_markers: bool,
-    equal_aspect: bool,
-    figsize: tuple[float, float],
-    dpi: int,
-    elev: float,
-    azim: float,
-) -> Figure:
-    three_d = len(geom.axes) == 3
-    if three_d and not (np.isfinite(elev) and np.isfinite(azim)):
-        raise InputError(f"camera elev and azim must be finite degrees, got {elev}, {azim}")
-    cols = list(geom.columns)
-    fig = Figure(figsize=figsize, dpi=dpi, layout="constrained")
-    # Default constrained-layout pads (3 pt) leave text ~4 px from the edge, which some SVG
-    # renderers clip; 0.1 in keeps labels and legend safely inside.
-    fig.get_layout_engine().set(w_pad=0.1, h_pad=0.1)  # type: ignore[union-attr, call-arg]
-    ax: Any = fig.add_subplot(projection="3d") if three_d else fig.add_subplot()
-    if three_d:
-        ax.view_init(elev=elev, azim=azim)
-    selection = " and ".join(geom.axes)
+@dataclass
+class _Artists:
+    """Artists of one drawable trajectory (``None`` when not applicable)."""
 
-    def coords(rows: list[int]) -> list[NDArray[np.float64]]:
-        return [ts.values[rows, c] for c in cols]
+    line: Any
+    isolated: Any
+    start: Any
+    end: Any
+    head: Any
+    isolated_rows: NDArray[np.intp]
 
-    drew_any = False
-    for j, name in enumerate(ts.ids):
-        color = TRAJECTORY_COLORS[j % len(TRAJECTORY_COLORS)]
-        segs = geom.trajectory_segments(j)
-        if not segs:
-            warnings.warn(
-                f"trajectory {name!r} has no sample with finite {selection}; nothing is drawn "
-                "for it",
-                PhasePulseWarning,
-                stacklevel=2,
+
+class PhaseScene:
+    """A phase-portrait figure whose per-trajectory artists can be re-windowed.
+
+    After construction the scene shows the complete static portrait. Animations call
+    :meth:`show_window` once per frame; the figure, axes, limits, camera and legend never change,
+    and the final window (every trajectory ended) restores exactly the static state.
+    """
+
+    def __init__(
+        self,
+        ts: TrajectorySet,
+        geom: PreparedGeometry,
+        *,
+        title: str | None = None,
+        show_markers: bool = True,
+        equal_aspect: bool = False,
+        figsize: tuple[float, float] = (6.0, 5.0),
+        dpi: int = 120,
+        elev: float = DEFAULT_ELEV,
+        azim: float = DEFAULT_AZIM,
+        head: bool = False,
+        time_label: bool = False,
+    ) -> None:
+        with _fidelity_rc():
+            self._build(
+                ts,
+                geom,
+                title=title,
+                show_markers=show_markers,
+                equal_aspect=equal_aspect,
+                figsize=figsize,
+                dpi=dpi,
+                elev=elev,
+                azim=azim,
+                head=head,
+                time_label=time_label,
             )
-            continue
-        drew_any = True
-        polylines = [ts.values[a:b][:, cols] for a, b in segs if b - a > 1]
-        if polylines:
-            style: dict[str, Any] = {
-                "colors": color,
-                "linewidths": 1.4,
-                "label": name,
-                "zorder": 2,
-                "gid": f"line:{name}",
-            }
-            if three_d:
-                ax.add_collection3d(Line3DCollection(polylines, **style))
-            else:
-                ax.add_collection(LineCollection(polylines, **style))
-        isolated = [a for a, b in segs if b - a == 1]
-        if isolated:
-            ax.plot(
-                *coords(isolated),
-                linestyle="none",
-                marker="o",
-                markersize=3.5,
-                color=color,
-                gid=f"isolated:{name}",
-                label=name if not polylines else "_nolegend_",
-                zorder=3,
-            )
-        if show_markers:
-            first, last = geom.first_drawn(j), geom.last_drawn(j)
-            assert first is not None and last is not None  # segs is non-empty
-            for row, kind, face in ((first, "start", "white"), (last, "end", color)):
-                ax.plot(
-                    *coords([row]),
-                    linestyle="none",
-                    marker="o" if kind == "start" else "s",
-                    markersize=6,
-                    markerfacecolor=face,
-                    markeredgecolor=color,
-                    markeredgewidth=1.4,
-                    gid=f"{kind}:{name}",
-                    label="_nolegend_",
-                    zorder=4,
+
+    def _build(
+        self,
+        ts: TrajectorySet,
+        geom: PreparedGeometry,
+        *,
+        title: str | None,
+        show_markers: bool,
+        equal_aspect: bool,
+        figsize: tuple[float, float],
+        dpi: int,
+        elev: float,
+        azim: float,
+        head: bool,
+        time_label: bool,
+    ) -> None:
+        self.ts, self.geom = ts, geom
+        self.three_d = three_d = len(geom.axes) == 3
+        if three_d and not (np.isfinite(elev) and np.isfinite(azim)):
+            raise InputError(f"camera elev and azim must be finite degrees, got {elev}, {azim}")
+        self.columns = list(geom.columns)
+        fig = Figure(figsize=figsize, dpi=dpi, layout="constrained")
+        # Default constrained-layout pads (3 pt) leave text ~4 px from the edge, which some SVG
+        # renderers clip; 0.1 in keeps labels and legend safely inside.
+        fig.get_layout_engine().set(w_pad=0.1, h_pad=0.1)  # type: ignore[union-attr, call-arg]
+        ax: Any = fig.add_subplot(projection="3d") if three_d else fig.add_subplot()
+        if three_d:
+            ax.view_init(elev=elev, azim=azim)
+        self.figure, self.ax = fig, ax
+        selection = " and ".join(geom.axes)
+
+        self.artists: list[_Artists | None] = []
+        for j, name in enumerate(ts.ids):
+            color = TRAJECTORY_COLORS[j % len(TRAJECTORY_COLORS)]
+            segs = geom.trajectory_segments(j)
+            if not segs:
+                warnings.warn(
+                    f"trajectory {name!r} has no sample with finite {selection}; nothing is drawn "
+                    "for it",
+                    PhasePulseWarning,
+                    stacklevel=4,
                 )
+                self.artists.append(None)
+                continue
+            polylines = self._polylines(segs)
+            line = None
+            if polylines:
+                style: dict[str, Any] = {
+                    "colors": color,
+                    "linewidths": 1.4,
+                    "label": name,
+                    "zorder": 2,
+                    "gid": f"line:{name}",
+                }
+                if three_d:
+                    line = ax.add_collection3d(Line3DCollection(polylines, **style))
+                else:
+                    line = ax.add_collection(LineCollection(polylines, **style))
+            isolated_rows = np.array([a for a, b in segs if b - a == 1], dtype=np.intp)
+            isolated = None
+            if isolated_rows.size:
+                (isolated,) = ax.plot(
+                    *self._coords(isolated_rows),
+                    linestyle="none",
+                    marker="o",
+                    markersize=3.5,
+                    color=color,
+                    gid=f"isolated:{name}",
+                    label=name if not polylines else "_nolegend_",
+                    zorder=3,
+                )
+            start = end = head_artist = None
+            if show_markers:
+                first, last = geom.first_drawn(j), geom.last_drawn(j)
+                assert first is not None and last is not None  # segs is non-empty
+                start = self._marker(first, "o", "white", color, f"start:{name}")
+                end = self._marker(last, "s", color, color, f"end:{name}")
+            if head:
+                head_artist = self._marker(
+                    geom.first_drawn(j) or 0, "o", color, "white", f"head:{name}", size=7.5
+                )
+                head_artist.set_visible(False)
+            self.artists.append(_Artists(line, isolated, start, end, head_artist, isolated_rows))
 
-    if not drew_any:
-        raise InputError(
-            f"no sample has finite {selection} in any trajectory; check the selected axes and the "
-            "missing-value tokens of the input"
+        if all(a is None for a in self.artists):
+            raise InputError(
+                f"no sample has finite {selection} in any trajectory; check the selected axes and "
+                "the missing-value tokens of the input"
+            )
+
+        setters = [ax.set_xlim, ax.set_ylim] + ([ax.set_zlim] if three_d else [])
+        labelers = [ax.set_xlabel, ax.set_ylabel] + ([ax.set_zlabel] if three_d else [])
+        for (lo, hi), set_lim, set_label, axis in zip(
+            geom.bounds.tolist(), setters, labelers, geom.axes, strict=True
+        ):
+            set_lim(*_limits(lo, hi))
+            set_label(axis_label(axis, ts.units.get(axis)), color=TEXT_COLOR)
+        if equal_aspect:
+            ax.set_aspect("equal", adjustable="box")
+        if title:
+            ax.set_title(title, color=TEXT_COLOR)
+        if three_d:
+            # mplot3d's default locators crowd overlapping tick labels on the receding axes.
+            for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
+                axis.set_major_locator(MaxNLocator(nbins=5))
+        else:
+            ax.grid(True, color="#d0d7de", linewidth=0.6, alpha=0.7, zorder=0)
+        _legend(ax, n_trajectories=ts.n_trajectories, show_markers=show_markers, head=head)
+        self.time_text = (
+            fig.text(
+                0.012,
+                0.012,
+                "",
+                ha="left",
+                va="bottom",
+                fontsize=9,
+                color=TEXT_COLOR,
+                gid="time-label",
+            )
+            if time_label
+            else None
         )
 
-    setters = [ax.set_xlim, ax.set_ylim] + ([ax.set_zlim] if three_d else [])
-    labelers = [ax.set_xlabel, ax.set_ylabel] + ([ax.set_zlabel] if three_d else [])
-    for (lo, hi), set_lim, set_label, axis in zip(
-        geom.bounds.tolist(), setters, labelers, geom.axes, strict=True
-    ):
-        set_lim(*_limits(lo, hi))
-        set_label(axis_label(axis, ts.units.get(axis)), color=TEXT_COLOR)
-    if equal_aspect:
-        ax.set_aspect("equal", adjustable="box")
-    if title:
-        ax.set_title(title, color=TEXT_COLOR)
-    if three_d:
-        # mplot3d's default locators crowd overlapping tick labels on the receding axes.
-        for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
-            axis.set_major_locator(MaxNLocator(nbins=5))
-    else:
-        ax.grid(True, color="#d0d7de", linewidth=0.6, alpha=0.7, zorder=0)
-    _legend(ax, n_trajectories=ts.n_trajectories, show_markers=show_markers)
-    return fig
+    def _coords(self, rows: NDArray[np.intp] | list[int]) -> list[NDArray[np.float64]]:
+        return [self.ts.values[rows, c] for c in self.columns]
+
+    def _polylines(self, segs: list[tuple[int, int]]) -> list[NDArray[np.float64]]:
+        return [self.ts.values[a:b][:, self.columns] for a, b in segs if b - a > 1]
+
+    def _marker(
+        self, row: int, marker: str, face: str, edge: str, gid: str, size: float = 6.0
+    ) -> Any:
+        (artist,) = self.ax.plot(
+            *self._coords([row]),
+            linestyle="none",
+            marker=marker,
+            markersize=size,
+            markerfacecolor=face,
+            markeredgecolor=edge,
+            markeredgewidth=1.4,
+            gid=gid,
+            label="_nolegend_",
+            zorder=4,
+        )
+        return artist
+
+    def _move(self, artist: Any, rows: NDArray[np.intp] | list[int]) -> None:
+        coords = self._coords(rows)
+        if self.three_d:
+            artist.set_data_3d(*coords)
+        else:
+            artist.set_data(*coords)
+
+    def show_window(
+        self,
+        *,
+        segments: list[list[tuple[int, int]]],
+        lo: NDArray[np.int64],
+        hi: NDArray[np.int64],
+        ended: NDArray[np.bool_],
+        time_text: str | None = None,
+    ) -> None:
+        """Show each trajectory's samples in global rows ``[lo[j], hi[j])``.
+
+        ``segments[j]`` are the already clipped drawable runs of trajectory ``j``. The start marker
+        shows when the first drawable sample is in the window; the end marker shows once the
+        trajectory has ``ended``; the head marker sits on the cursor sample ``hi[j] - 1`` while
+        the trajectory is running, and is hidden if that sample is in a gap.
+        """
+        with _fidelity_rc():
+            for j, art in enumerate(self.artists):
+                if art is None:
+                    continue
+                w_lo, w_hi = int(lo[j]), int(hi[j])
+                if art.line is not None:
+                    art.line.set_segments(self._polylines(segments[j]))
+                if art.isolated is not None:
+                    rows = art.isolated_rows
+                    shown = rows[(rows >= w_lo) & (rows < w_hi)]
+                    self._move(art.isolated, shown)
+                if art.start is not None:
+                    first = self.geom.first_drawn(j)
+                    art.start.set_visible(first is not None and w_lo <= first < w_hi)
+                if art.end is not None:
+                    art.end.set_visible(bool(ended[j]))
+                if art.head is not None:
+                    cursor = w_hi - 1
+                    started = cursor >= int(self.ts.offsets[j])
+                    visible = (
+                        started
+                        and not ended[j]
+                        and bool(np.isfinite(self.ts.values[cursor, self.columns]).all())
+                    )
+                    if visible:
+                        self._move(art.head, [cursor])
+                    art.head.set_visible(visible)
+            if self.time_text is not None:
+                self.time_text.set_text(time_text or "")
 
 
-def _legend(ax: Any, *, n_trajectories: int, show_markers: bool) -> None:
+def _legend(ax: Any, *, n_trajectories: int, show_markers: bool, head: bool = False) -> None:
     if not 0 < n_trajectories <= MAX_LEGEND_TRAJECTORIES:
         return
     handles, labels = ax.get_legend_handles_labels()
@@ -254,6 +394,19 @@ def _legend(ax: Any, *, n_trajectories: int, show_markers: bool) -> None:
                 )
             )
             labels.append(label)
+    if head:
+        handles.append(
+            Line2D(
+                [],
+                [],
+                linestyle="none",
+                marker="o",
+                markerfacecolor=TEXT_COLOR,
+                markeredgecolor="white",
+                markersize=7.5,
+            )
+        )
+        labels.append("current sample (t \u2264 frame time)")
     # Outside the axes so legend markers can never be mistaken for data points.
     ax.legend(
         handles,
@@ -283,4 +436,4 @@ def check_output(output: Path) -> None:
         raise InputError(f"output directory {str(output.parent)!r} does not exist; create it first")
 
 
-__all__ = ["axis_label", "check_output", "render_static", "save_figure"]
+__all__ = ["PhaseScene", "axis_label", "check_output", "render_static", "save_figure"]

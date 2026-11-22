@@ -130,6 +130,45 @@ pub fn finite_bounds(
         .collect())
 }
 
+/// Clipped segment table (same layout as the `start/stop/trajectory` part of [`Segments`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Clipped {
+    pub start: Vec<i64>,
+    pub stop: Vec<i64>,
+    pub trajectory: Vec<i64>,
+}
+
+/// Clip gap-split segments to a per-trajectory row window `[lo[j], hi[j])`.
+///
+/// Used per animation frame: `hi[j]` is one past the cursor row (draw up to and including the
+/// cursor sample, never beyond), `lo[j]` is the trajectory start or the trail's first row.
+/// Order is preserved; segments are only shortened or dropped, never extended or joined.
+pub fn clip_segments(
+    start: &[i64],
+    stop: &[i64],
+    trajectory: &[i64],
+    lo: &[i64],
+    hi: &[i64],
+) -> Result<Clipped, GeometryError> {
+    let n = start.len();
+    if stop.len() != n || trajectory.len() != n || lo.len() != hi.len() {
+        return Err(GeometryError::Shape);
+    }
+    let mut out = Clipped::default();
+    for i in 0..n {
+        let j = usize::try_from(trajectory[i]).map_err(|_| GeometryError::Shape)?;
+        let (&w_lo, &w_hi) = lo.get(j).zip(hi.get(j)).ok_or(GeometryError::Shape)?;
+        let a = start[i].max(w_lo);
+        let b = stop[i].min(w_hi);
+        if a < b {
+            out.start.push(a);
+            out.stop.push(b);
+            out.trajectory.push(trajectory[i]);
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -278,6 +317,87 @@ mod tests {
             finite_bounds(&v, 2, &[0, 1]).unwrap(),
             vec![(1e-300, f64::MAX), (-1e300, f64::MIN_POSITIVE)]
         );
+    }
+
+    // ---- clip_segments: gap fixture segments [0,8) and [11,21) in one trajectory (rows 0..21)
+    fn clip(lo: i64, hi: i64) -> Vec<(i64, i64)> {
+        let c = clip_segments(&[0, 11], &[8, 21], &[0, 0], &[lo], &[hi]).unwrap();
+        c.start.iter().zip(&c.stop).map(|(&a, &b)| (a, b)).collect()
+    }
+
+    #[test]
+    fn clip_up_to_and_including_cursor_row() {
+        assert_eq!(clip(0, 16), vec![(0, 8), (11, 16)]); // cursor row 15
+        assert_eq!(clip(0, 21), vec![(0, 8), (11, 21)]); // cursor on last row: everything
+    }
+
+    #[test]
+    fn clip_with_cursor_inside_gap_stops_at_gap() {
+        assert_eq!(clip(0, 10), vec![(0, 8)]); // cursor row 9 is NaN
+    }
+
+    #[test]
+    fn clip_before_first_sample_is_empty() {
+        assert_eq!(clip(0, 0), vec![]);
+    }
+
+    #[test]
+    fn clip_cursor_on_first_sample_gives_singleton() {
+        assert_eq!(clip(0, 1), vec![(0, 1)]);
+        assert_eq!(clip(0, 12), vec![(0, 8), (11, 12)]);
+    }
+
+    #[test]
+    fn clip_trail_window_drops_and_shortens_from_the_left() {
+        assert_eq!(clip(5, 16), vec![(5, 8), (11, 16)]);
+        assert_eq!(clip(9, 16), vec![(11, 16)]);
+        assert_eq!(clip(14, 16), vec![(14, 16)]);
+    }
+
+    #[test]
+    fn clip_applies_each_trajectorys_own_window() {
+        // traj 0 rows [0,3), traj 1 rows [3,7) with a gap at row 5: segments [3,5), [6,7)
+        let c = clip_segments(&[0, 3, 6], &[3, 5, 7], &[0, 1, 1], &[0, 3], &[2, 7]).unwrap();
+        assert_eq!(c.start, vec![0, 3, 6]);
+        assert_eq!(c.stop, vec![2, 5, 7]);
+        assert_eq!(c.trajectory, vec![0, 1, 1]);
+        let c = clip_segments(&[0, 3, 6], &[3, 5, 7], &[0, 1, 1], &[0, 3], &[3, 3]).unwrap();
+        assert_eq!((c.start, c.stop, c.trajectory), (vec![0], vec![3], vec![0]));
+    }
+
+    #[test]
+    fn clip_rejects_inconsistent_inputs() {
+        assert_eq!(
+            clip_segments(&[0], &[1, 2], &[0], &[0], &[1]),
+            Err(GeometryError::Shape)
+        );
+        assert_eq!(
+            clip_segments(&[0], &[1], &[3], &[0], &[1]),
+            Err(GeometryError::Shape)
+        );
+    }
+
+    proptest::proptest! {
+        /// Clipping equals intersecting the drawable-row mask with the window, row by row.
+        #[test]
+        fn clip_matches_row_mask(
+            mask in proptest::collection::vec(proptest::bool::weighted(0.75), 1..200),
+            a in 0usize..200,
+            b in 0usize..200,
+        ) {
+            let n = mask.len();
+            let v: Vec<f64> = mask.iter().flat_map(|&ok| [if ok { 1.0 } else { NAN }, 0.0]).collect();
+            let s = segments(&v, 2, &[0, n as i64], &[0, 1]).unwrap();
+            let (lo, hi) = ((a % (n + 1)) as i64, (b % (n + 1)) as i64);
+            let c = clip_segments(&s.start, &s.stop, &s.trajectory, &[lo], &[hi]).unwrap();
+            let mut covered = vec![false; n];
+            for (&x, &y) in c.start.iter().zip(&c.stop) {
+                proptest::prop_assert!(x < y);
+                for r in x..y { covered[r as usize] = true; }
+            }
+            let want: Vec<bool> = (0..n).map(|r| mask[r] && (r as i64) >= lo && (r as i64) < hi).collect();
+            proptest::prop_assert_eq!(covered, want);
+        }
     }
 
     proptest::proptest! {

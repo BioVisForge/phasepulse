@@ -19,3 +19,10 @@ def prepare_geometry(
 def time_cursor(
     time: NDArray[np.float64], offsets: NDArray[np.int64], taus: NDArray[np.float64]
 ) -> NDArray[np.int64]: ...
+def clip_segments(
+    start: NDArray[np.int64],
+    stop: NDArray[np.int64],
+    trajectory: NDArray[np.int64],
+    lo: NDArray[np.int64],
+    hi: NDArray[np.int64],
+) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.int64]]: ...

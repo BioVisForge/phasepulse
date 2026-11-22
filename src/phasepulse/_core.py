@@ -71,3 +71,23 @@ def time_cursor(
     ``taus`` must already be finite (callers validate it to produce a user-facing error).
     """
     return _rust.time_cursor(time, offsets, taus)
+
+
+@dataclass(frozen=True)
+class ClippedSegments:
+    """Segments shortened/dropped to per-trajectory row windows; order preserved."""
+
+    start: NDArray[np.int64]
+    stop: NDArray[np.int64]
+    trajectory: NDArray[np.int64]
+
+
+def clip_segments(
+    start: NDArray[np.int64],
+    stop: NDArray[np.int64],
+    trajectory: NDArray[np.int64],
+    lo: NDArray[np.int64],
+    hi: NDArray[np.int64],
+) -> ClippedSegments:
+    """Clip segments to global row windows ``[lo[j], hi[j])`` per trajectory (one native call)."""
+    return ClippedSegments(*_rust.clip_segments(start, stop, trajectory, lo, hi))
