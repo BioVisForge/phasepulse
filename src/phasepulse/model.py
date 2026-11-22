@@ -6,7 +6,7 @@ Ragged trajectories are concatenated, never padded: trajectory ``j`` owns global
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -32,6 +32,28 @@ def _readonly(array: ArrayLike, dtype: type, name: str, ndim: int) -> NDArray[An
     view = out.view()
     view.flags.writeable = False
     return view
+
+
+def group_long_form(
+    labels: Sequence[str],
+) -> tuple[tuple[str, ...], NDArray[np.intp], NDArray[np.int64]]:
+    """Group long-form rows by trajectory label without reordering samples.
+
+    Trajectories are ordered by first appearance; a stable sort keeps the input order of rows within
+    each trajectory, so interleaved rows are legal.
+
+    Returns:
+        ``(ids, permutation, offsets)``: apply ``permutation`` to row arrays, then trajectory ``j``
+        owns rows ``offsets[j]:offsets[j + 1]``.
+    """
+    first: dict[str, int] = {}
+    codes = np.fromiter(
+        (first.setdefault(label, len(first)) for label in labels), dtype=np.int64, count=len(labels)
+    )
+    permutation = np.argsort(codes, kind="stable")
+    counts = np.bincount(codes, minlength=len(first))
+    offsets = np.concatenate([[0], np.cumsum(counts)]).astype(np.int64)
+    return tuple(first), permutation, offsets
 
 
 @dataclass(frozen=True)
@@ -215,4 +237,90 @@ class TrajectorySet:
             units=dict(units or {}),
             time_unit=time_unit,
             provenance={"source": "arrays"},
+        )
+
+    @classmethod
+    def from_trajectories(
+        cls,
+        trajectories: Iterable[tuple[str, ArrayLike, ArrayLike]],
+        *,
+        states: Sequence[str],
+        units: Mapping[str, str] | None = None,
+        time_unit: str | None = None,
+    ) -> TrajectorySet:
+        """Build a ragged set from ``(id, time[n_j], values[n_j, n_state])`` triples.
+
+        Each trajectory keeps its own length and time grid; nothing is padded or resampled.
+        """
+        times: list[NDArray[np.float64]] = []
+        blocks: list[NDArray[np.float64]] = []
+        ids: list[str] = []
+        for name, t, v in trajectories:
+            t_arr = np.asarray(t, dtype=np.float64)
+            v_arr = np.asarray(v, dtype=np.float64)
+            if v_arr.ndim != 2 or t_arr.ndim != 1 or len(t_arr) != v_arr.shape[0]:
+                raise InputError(
+                    f"trajectory {name!r}: time has {t_arr.shape[0] if t_arr.ndim else 0} samples "
+                    f"but values has {v_arr.shape[0] if v_arr.ndim else 0} rows; expected time[n] "
+                    "and values[n, n_state]"
+                )
+            ids.append(str(name))
+            times.append(t_arr)
+            blocks.append(v_arr)
+        if not ids:
+            raise InputError("at least one trajectory is required")
+        lengths = [len(t) for t in times]
+        return cls(
+            time=np.concatenate(times),
+            values=np.concatenate(blocks, axis=0),
+            offsets=np.concatenate([[0], np.cumsum(lengths)]).astype(np.int64),
+            ids=tuple(ids),
+            states=tuple(states),
+            units=dict(units or {}),
+            time_unit=time_unit,
+            provenance={"source": "arrays (ragged)"},
+        )
+
+    @classmethod
+    def from_dense(
+        cls,
+        values: ArrayLike,
+        *,
+        time: ArrayLike,
+        states: Sequence[str],
+        ids: Sequence[str] | None = None,
+        units: Mapping[str, str] | None = None,
+        time_unit: str | None = None,
+    ) -> TrajectorySet:
+        """Build from a dense ``values[n_trajectory, n_time, n_state]`` array.
+
+        ``time`` is either shared, shape ``(n_time,)``, or per trajectory, shape
+        ``(n_trajectory, n_time)``. NaN entries stay NaN (gaps); they are not removed.
+        """
+        array = np.asarray(values, dtype=np.float64)
+        if array.ndim != 3:
+            raise InputError(
+                f"values must be 3D (n_trajectory, n_time, n_state), got shape {array.shape}"
+            )
+        n_traj, n_time, n_state = array.shape
+        t = np.asarray(time, dtype=np.float64)
+        if t.shape == (n_time,):
+            t = np.broadcast_to(t, (n_traj, n_time))
+        elif t.shape != (n_traj, n_time):
+            raise InputError(
+                f"time must have shape ({n_time},) or ({n_traj}, {n_time}) for values of shape "
+                f"{array.shape}, got {t.shape}"
+            )
+        names = [str(j) for j in range(n_traj)] if ids is None else [str(i) for i in ids]
+        if len(names) != n_traj:
+            raise InputError(f"{len(names)} ids for {n_traj} trajectories")
+        return cls(
+            time=t.reshape(-1),
+            values=array.reshape(n_traj * n_time, n_state),
+            offsets=np.arange(n_traj + 1, dtype=np.int64) * n_time,
+            ids=tuple(names),
+            states=tuple(states),
+            units=dict(units or {}),
+            time_unit=time_unit,
+            provenance={"source": "arrays (dense)"},
         )

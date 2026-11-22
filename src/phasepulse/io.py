@@ -11,12 +11,13 @@ import hashlib
 import io
 import os
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 from .errors import InputError
-from .model import TrajectorySet
+from .model import TrajectorySet, group_long_form
 
 #: Cell values (case-insensitive, surrounding whitespace ignored) read as NaN.
 MISSING_TOKENS = frozenset({"", "nan", "na", "n/a", "null"})
@@ -143,18 +144,8 @@ def read_csv(
         ids: tuple[str, ...] = (file.stem,)
         offsets = np.array([0, len(rows)], dtype=np.int64)
     else:
-        # Group by first appearance; a stable sort keeps file order inside each trajectory.
-        order_of_first: dict[str, int] = {}
-        codes = np.fromiter(
-            (order_of_first.setdefault(lab, len(order_of_first)) for lab in labels),
-            dtype=np.int64,
-            count=len(labels),
-        )
-        perm = np.argsort(codes, kind="stable")
+        ids, perm, offsets = group_long_form(labels)
         time_arr, values, source_rows = time_arr[perm], values[perm], source_rows[perm]
-        counts = np.bincount(codes, minlength=len(order_of_first))
-        offsets = np.concatenate([[0], np.cumsum(counts)]).astype(np.int64)
-        ids = tuple(order_of_first)
 
     return TrajectorySet(
         time=time_arr,
@@ -173,5 +164,75 @@ def read_csv(
             "time_column": time,
             "trajectory_column": trajectory,
             "missing_tokens": sorted(MISSING_TOKENS),
+        },
+    )
+
+
+def _strings(array: np.ndarray, key: str) -> list[str]:
+    if array.dtype.kind not in "UST":
+        raise InputError(f"NPZ key {key!r} must hold strings, got dtype {array.dtype}")
+    return [str(v) for v in np.atleast_1d(array).tolist()]
+
+
+def read_npz(path: str | os.PathLike[str]) -> TrajectorySet:
+    """Read trajectories from a NumPy ``.npz`` archive (no pickles are loaded).
+
+    Required keys: ``time``, ``values`` and ``state_names``. Layouts:
+
+    * ``values[N, S]`` with ``offsets[T + 1]`` (+ optional ``trajectory_ids[T]``): concatenated ragged;
+    * ``values[N, S]`` without ``offsets``: one trajectory named after the file stem;
+    * ``values[T, n, S]`` with ``time[n]`` or ``time[T, n]``: dense.
+
+    Optional: ``units[S]`` (empty string = unknown) and ``time_unit`` (0-d string).
+    """
+    file = Path(path)
+    if not file.is_file():
+        raise InputError(f"input file {str(file)!r} does not exist or is not a file")
+    raw = file.read_bytes()
+    try:
+        archive = np.load(io.BytesIO(raw), allow_pickle=False)
+        data = {key: archive[key] for key in archive.files}
+    except ValueError as error:
+        raise InputError(
+            f"{str(file)!r} contains pickled objects, which PhasePulse never loads; store strings "
+            "as fixed-width text arrays (e.g. np.array(['x', 'y']))"
+        ) from error
+    for key in ("time", "values", "state_names"):
+        if key not in data:
+            raise InputError(
+                f"{str(file)!r} is missing required key {key!r}; present keys: "
+                f"{', '.join(sorted(data))}"
+            )
+    states = _strings(data["state_names"], "state_names")
+    unit_list = _strings(data["units"], "units") if "units" in data else [""] * len(states)
+    units = {s: u for s, u in zip(states, unit_list, strict=False) if u}
+    time_unit = _strings(data["time_unit"], "time_unit")[0] if "time_unit" in data else None
+    values = data["values"]
+    ids = _strings(data["trajectory_ids"], "trajectory_ids") if "trajectory_ids" in data else None
+    if values.ndim == 3:
+        ts = TrajectorySet.from_dense(
+            values, time=data["time"], states=states, ids=ids, units=units, time_unit=time_unit
+        )
+    else:
+        offsets = data.get("offsets", np.array([0, len(values)]))
+        n_traj = len(offsets) - 1
+        ts = TrajectorySet(
+            time=data["time"],
+            values=values,
+            offsets=offsets,
+            ids=tuple(ids)
+            if ids is not None
+            else ((file.stem,) if n_traj == 1 else tuple(map(str, range(n_traj)))),
+            states=tuple(states),
+            units=units,
+            time_unit=time_unit,
+        )
+    return replace(
+        ts,
+        provenance={
+            "source": "npz",
+            "path": str(file),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "layout": "dense" if values.ndim == 3 else "concatenated",
         },
     )

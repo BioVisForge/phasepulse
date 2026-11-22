@@ -28,6 +28,7 @@ dependencies = ["numpy>=1.26", "matplotlib>=3.8"]
 [project.optional-dependencies]
 pandas = ["pandas>=2.1"]
 xarray = ["xarray>=2024.1"]
+jax = ["jax>=0.4"]
 docs = ["zensical>=0.1"]
 
 [project.scripts]
@@ -52,6 +53,11 @@ dev = [
   "pytest-cov>=5.0",
   "ruff>=0.9",
 ]
+# Real third-party objects for adapter tests; never runtime requirements of phasepulse.
+adapters = ["pandas>=2.1", "scipy>=1.11", "xarray>=2024.1"]
+
+[tool.uv]
+default-groups = ["dev", "adapters"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config"

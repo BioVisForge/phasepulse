@@ -2,11 +2,11 @@
 
 Reproducible 2D/3D phase-space figures and movies from precomputed, labelled dynamical trajectories.
 
-> **Status: pre-release (0.1.0.dev0), not on PyPI.** Implemented and tested so far: 2D static phase
-> portraits (SVG/PNG/PDF) from CSV/TSV or NumPy arrays, with ragged irregular time, gap-aware lines and
-> a metadata sidecar. 3D, animation, more input adapters and docs are planned
-> (`docs/decisions/0004-roadmap-and-milestones.md`). PhasePulse is visualization-only: it never
-> integrates, interpolates, reorders or analyses trajectories.
+> **Status: pre-release (0.1.0.dev0), not on PyPI.** Implemented and tested so far: 2D and 3D static
+> phase portraits (SVG/PNG/PDF) from CSV/TSV, NPZ, NumPy, pandas, xarray, SciPy `solve_ivp` results and
+> JAX arrays, with ragged irregular time, gap-aware lines and a metadata sidecar. Animation, docs site
+> and releases are planned (`docs/decisions/0004-roadmap-and-milestones.md`). PhasePulse is
+> visualization-only: it never integrates, interpolates, reorders or analyses trajectories.
 
 ## Install from source
 
@@ -20,6 +20,7 @@ Requires a Rust toolchain and Python ≥ 3.11.
 
 ```bash
 phasepulse plot examples/phase_orbit.csv --x x --y y --trajectory-id trajectory -o orbit.svg
+phasepulse plot examples/phase_orbit.csv --x x --y y --z z --trajectory-id trajectory -o orbit3d.png
 phasepulse validate examples/phase_with_gaps.csv --trajectory-id trajectory
 ```
 
@@ -31,6 +32,8 @@ plot_phase("examples/phase_orbit.csv", axes=("x", "y"), trajectory="trajectory",
 
 Each figure is written with `<figure>.metadata.json` stating the input hash, selected axes, units, gap
 counts per trajectory and that no interpolation, decimation or resampling was applied.
+
+See [`docs/file-exchange.md`](docs/file-exchange.md) for every supported input.
 
 ## License
 

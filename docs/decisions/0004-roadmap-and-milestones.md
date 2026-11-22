@@ -41,11 +41,11 @@ user authorization).
 | 8 | `TrajectorySet` + CSV/TSV reader | M1 | S1 | 6 | tested (`docs/reports/slice-01-csv-to-svg.md`) |
 | 9 | Static 2D renderer, metadata sidecar, `plot_phase` | M1 | S1 | 7, 8 | tested (`docs/reports/slice-01-csv-to-svg.md`) |
 | 10 | CLI `plot`/`validate` | M1 | S1 | 9 | tested (`docs/reports/slice-01-csv-to-svg.md`) |
-| 11 | 3D static portraits | M1 | S2 | 9 | planned |
-| 12 | NumPy batch/ragged + NPZ adapters | M1 | S3 | 8 | planned |
-| 13 | pandas/xarray adapters (lazy) | M1 | S3 | 8 | planned |
-| 14 | SciPy `OdeResult` + JAX host-copy adapters | M1 | S3 | 12 | planned |
-| 15 | Julia/Rust file-exchange recipes + example files | M1 | S3 | 12 | planned |
+| 11 | 3D static portraits | M1 | S2 | 9 | tested (`docs/reports/milestone-01-core-and-inputs.md`) |
+| 12 | NumPy batch/ragged + NPZ adapters | M1 | S3 | 8 | tested (`docs/reports/milestone-01-core-and-inputs.md`) |
+| 13 | pandas/xarray adapters (lazy) | M1 | S3 | 8 | tested (`docs/reports/milestone-01-core-and-inputs.md`) |
+| 14 | SciPy `OdeResult` + JAX host-copy adapters | M1 | S3 | 12 | tested (`docs/reports/milestone-01-core-and-inputs.md`) — JAX stub-only |
+| 15 | Julia/Rust file-exchange recipes + example files | M1 | S3 | 12 | tested (`docs/reports/milestone-01-core-and-inputs.md`) — executed |
 | 16 | Rust time cursor + windowed segments | M2 anim | S4 | 7 | planned |
 | 17 | Streaming FFmpeg/GIF encoder, bounded memory | M2 | S5 | 16 | planned |
 | 18 | `animate_phase` + CLI `animate` | M2 | S5 | 17 | planned |
