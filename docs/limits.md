@@ -7,7 +7,9 @@
   `#fcfcfc`). MP4 and static figures are not affected.
 - **3D depth order is approximate** (per trajectory, not per segment).
 - **Decimation is 2D-only** and does not preserve topology.
-- **CSV reading is pure Python.** Its throughput is measured in `reports/round-05/`.
+- **CSV reading is pure Python** and is the slowest stage: on the benchmark host a 849 MB CSV
+  (10 M rows) took 62.7 s and 2.1 GB peak memory, against 1.25 s for the same data as NPZ. Prefer
+  NPZ for large data.
 - **Light-theme contrast:** Okabe–Ito colours 5–7 (orange, sky blue, yellow) are below 3:1 contrast
   on white, so with five or more trajectories some lines are hard to see.
 - **JAX input is experimental** (tested locally against real JAX, not yet in CI).

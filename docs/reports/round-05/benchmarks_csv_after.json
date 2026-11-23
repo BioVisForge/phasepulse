@@ -1,0 +1,151 @@
+{
+  "before_run": "benchmarks.json (same host, same harness, release build)",
+  "change": "streamed file reading (no whole-file string), chunked column-wise conversion (CSV_CHUNK_ROWS = 65536), streaming sha256",
+  "after": {
+    "small": {
+      "stages": {
+        "csv_read_csv_total": {
+          "median_s": 0.0014450170565396547,
+          "min_s": 0.0014301200862973928,
+          "max_s": 0.0015083658508956432,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "npz_read_npz_total": {
+          "median_s": 0.0008213231340050697,
+          "min_s": 0.0008167440537363291,
+          "max_s": 0.0009038671851158142,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "validate_time_rust": {
+          "median_s": 1.9830185920000076e-06,
+          "min_s": 1.923181116580963e-06,
+          "max_s": 2.5350600481033325e-06,
+          "repeats": 3,
+          "warmup": 1
+        }
+      },
+      "n_samples": 300,
+      "n_trajectories": 3,
+      "peak_rss_MiB_self": 75.1953125,
+      "peak_rss_MiB_children_upper_bound": 0.0
+    },
+    "medium": {
+      "stages": {
+        "csv_read_csv_total": {
+          "median_s": 5.639939320972189,
+          "min_s": 5.514744100160897,
+          "max_s": 5.700220467988402,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "npz_read_npz_total": {
+          "median_s": 0.09823895595036447,
+          "min_s": 0.09688903694041073,
+          "max_s": 0.09827648685313761,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "validate_time_rust": {
+          "median_s": 0.0029354689177125692,
+          "min_s": 0.0029233370441943407,
+          "max_s": 0.003013645065948367,
+          "repeats": 3,
+          "warmup": 1
+        }
+      },
+      "n_samples": 1000000,
+      "n_trajectories": 100,
+      "peak_rss_MiB_self": 319.91015625,
+      "peak_rss_MiB_children_upper_bound": 0.0
+    },
+    "large": {
+      "stages": {
+        "csv_read_csv_total": {
+          "median_s": 62.68496034806594,
+          "min_s": 62.44806243991479,
+          "max_s": 62.791846856009215,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "npz_read_npz_total": {
+          "median_s": 1.219708700897172,
+          "min_s": 1.2180818640626967,
+          "max_s": 1.2206908140797168,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "validate_time_rust": {
+          "median_s": 0.029272337909787893,
+          "min_s": 0.029217255068942904,
+          "max_s": 0.02945407689549029,
+          "repeats": 3,
+          "warmup": 1
+        }
+      },
+      "n_samples": 10000000,
+      "n_trajectories": 1000,
+      "peak_rss_MiB_self": 2086.21484375,
+      "peak_rss_MiB_children_upper_bound": 0.0
+    },
+    "ragged": {
+      "stages": {
+        "csv_read_csv_total": {
+          "median_s": 10.905485804192722,
+          "min_s": 10.61358926887624,
+          "max_s": 11.035837951116264,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "npz_read_npz_total": {
+          "median_s": 0.18731511011719704,
+          "min_s": 0.185177429812029,
+          "max_s": 0.1879511980805546,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "validate_time_rust": {
+          "median_s": 0.005879894830286503,
+          "min_s": 0.005781642161309719,
+          "max_s": 0.006146403029561043,
+          "repeats": 3,
+          "warmup": 1
+        }
+      },
+      "n_samples": 1885505,
+      "n_trajectories": 200,
+      "peak_rss_MiB_self": 502.59765625,
+      "peak_rss_MiB_children_upper_bound": 0.0
+    },
+    "worst": {
+      "stages": {
+        "csv_read_csv_total": {
+          "median_s": 5.546980329090729,
+          "min_s": 5.463981729932129,
+          "max_s": 5.593398811062798,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "npz_read_npz_total": {
+          "median_s": 0.0960399319883436,
+          "min_s": 0.0958636028226465,
+          "max_s": 0.09770008106715977,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "validate_time_rust": {
+          "median_s": 0.002950727939605713,
+          "min_s": 0.002946019172668457,
+          "max_s": 0.0029540141113102436,
+          "repeats": 3,
+          "warmup": 1
+        }
+      },
+      "n_samples": 1000000,
+      "n_trajectories": 10,
+      "peak_rss_MiB_self": 319.42578125,
+      "peak_rss_MiB_children_upper_bound": 0.0
+    }
+  }
+}

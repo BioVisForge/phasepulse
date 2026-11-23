@@ -85,6 +85,8 @@ def worker(name: str, mode: str, outdir: Path) -> dict[str, Any]:
     csv, npz = outdir / f"{name}.csv", outdir / f"{name}.npz"
     stages: dict[str, Any] = {}
     out: dict[str, Any] = {"stages": stages}
+    if mode == "native_huge":
+        return _native_huge(out, stages)
     if mode == "ingest":
         stages["csv_read_csv_total"], ts = timed(lambda: read_csv(csv, trajectory="trajectory"))
         stages["npz_read_npz_total"], ts = timed(lambda: read_npz(npz))
@@ -134,30 +136,53 @@ def worker(name: str, mode: str, outdir: Path) -> dict[str, Any]:
                 frames / stages[f"animate_mp4_{frames}_frames_total"]["median_s"]
             )
             out["mp4_bytes"] = mp4.stat().st_size
-        elif mode == "native_huge":
-            sys.path.insert(0, str(HERE))
-            from datasets import huge_native
+    return _finish(out)
 
-            from phasepulse import TrajectorySet
 
-            ids, times, values = huge_native()
-            stages["from_trajectories_concat_copy"], ts = timed(
-                lambda: TrajectorySet.from_trajectories(list(zip(ids, times, values, strict=True)), states=["x", "y", "z"]),
-                repeats=REPEATS,
-            )  # fmt: skip
-            stages["validate_time_rust"], _ = timed(
-                lambda: _core.validate_time(ts.time, ts.offsets)
-            )
-            stages["prepare_geometry_rust"], _ = timed(
-                lambda: _core.prepare_geometry(ts.values, ts.offsets, [0, 1, 2])
-            )
-            stages["sample_cursor_rust_100_times"], _ = timed(
-                lambda: sample_cursor(ts, np.linspace(0, 60, 100))
-            )
-            out["n_scalars"] = int(ts.values.size + ts.time.size)
-    out["peak_rss_MiB_self"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
-    out["peak_rss_MiB_children"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024
+def _vmhwm_mib() -> float:
+    """This process's own peak RSS (VmHWM resets at exec, unlike ru_maxrss which also counts the
+    forking parent's pages)."""
+    for line in Path("/proc/self/status").read_text().splitlines():
+        if line.startswith("VmHWM:"):
+            return int(line.split()[1]) / 1024
+    raise RuntimeError("VmHWM not available")
+
+
+def _finish(out: dict[str, Any]) -> dict[str, Any]:
+    out["peak_rss_MiB_self"] = _vmhwm_mib()
+    # ffmpeg (if any): ru_maxrss of children includes this process's pages at fork time, so it is
+    # only an upper bound on ffmpeg's own peak.
+    out["peak_rss_MiB_children_upper_bound"] = (
+        resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024
+    )
     return out
+
+
+def _native_huge(out: dict[str, Any], stages: dict[str, Any]) -> dict[str, Any]:
+    """>= 1e8 scalars held in memory; native stages only (no out-of-core path exists)."""
+    import numpy as np
+
+    from phasepulse import TrajectorySet, _core
+    from phasepulse.timeline import sample_cursor
+
+    sys.path.insert(0, str(HERE))
+    from datasets import huge_native
+
+    ids, times, values = huge_native()
+    stages["from_trajectories_concat_copy"], ts = timed(
+        lambda: TrajectorySet.from_trajectories(
+            list(zip(ids, times, values, strict=True)), states=["x", "y", "z"]
+        )
+    )
+    stages["validate_time_rust"], _ = timed(lambda: _core.validate_time(ts.time, ts.offsets))
+    stages["prepare_geometry_rust"], _ = timed(
+        lambda: _core.prepare_geometry(ts.values, ts.offsets, [0, 1, 2])
+    )
+    stages["sample_cursor_rust_100_times"], _ = timed(
+        lambda: sample_cursor(ts, np.linspace(0, 60, 100))
+    )
+    out["n_scalars"] = int(ts.values.size + ts.time.size)
+    return _finish(out)
 
 
 def machine() -> dict[str, Any]:

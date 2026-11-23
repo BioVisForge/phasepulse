@@ -61,10 +61,18 @@ def group_long_form(
     codes = np.fromiter(
         (first.setdefault(label, len(first)) for label in labels), dtype=np.int64, count=len(labels)
     )
-    permutation = np.argsort(codes, kind="stable")
-    counts = np.bincount(codes, minlength=len(first))
-    offsets = np.concatenate([[0], np.cumsum(counts)]).astype(np.int64)
+    permutation, offsets = group_codes(codes, len(first))
     return tuple(first), permutation, offsets
+
+
+def group_codes(
+    codes: NDArray[np.int64], n_groups: int
+) -> tuple[NDArray[np.intp], NDArray[np.int64]]:
+    """Stable grouping of rows by integer code (codes numbered by first appearance)."""
+    permutation = np.argsort(codes, kind="stable")
+    counts = np.bincount(codes, minlength=n_groups)
+    offsets = np.concatenate([[0], np.cumsum(counts)]).astype(np.int64)
+    return permutation, offsets
 
 
 @dataclass(frozen=True)

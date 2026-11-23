@@ -54,8 +54,8 @@ def _add_input_options(parser: argparse.ArgumentParser) -> None:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="phasepulse",
-        description="Phase-space figures from precomputed, labelled trajectories. "
-        "PhasePulse never integrates, interpolates or reorders data.",
+        description="Phase-space figures and animations from precomputed trajectories "
+        "(never integrates, interpolates or reorders data)",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -145,7 +145,7 @@ def _parser() -> argparse.ArgumentParser:
         help="largest drawn-path deviation with --decimate",
     )
 
-    validate = commands.add_parser("validate", help="check input and print a JSON report")
+    validate = commands.add_parser("validate", help="validate input and print a JSON report")
     _add_input_options(validate)
     return parser
 

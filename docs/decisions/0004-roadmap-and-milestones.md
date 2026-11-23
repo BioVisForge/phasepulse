@@ -51,11 +51,11 @@ user authorization).
 | 18 | `animate_phase` + CLI `animate` | M2 | S5 | 17 | tested (`docs/reports/round-03/README.md`) |
 | 19 | Optional Plotly HTML viewer | M2 | S6 | 9 | **deferred** — not complete (user decision, rounds 3–5) |
 | 29 | Sibling API/CLI/visual comparison | M2 | — | — | done (`docs/decisions/sibling-api-cli-comparison.md`); 5 proposals await a decision |
-| 20 | Fidelity-aware decimation | M3 perf/brand | S7 | 16 | planned |
-| 21 | Benchmark harness + report | M3 | S8 | 18, 20 | planned |
-| 22 | Original logo set + favicons (flat style decided) | M3 | S9 | 1, brand palette | planned (palette later; not blocking) |
-| 23 | Light/dark figure themes | M3 | S9 | 22 | planned |
-| 24 | Zensical docs complete | M4 release | S10 | all | planned |
+| 20 | Fidelity-aware decimation | M3 perf/brand | S7 | 16 | tested: opt-in RDP in display pixels, 2D only; mutation-checked; topology counterexamples (`docs/reports/round-05/README.md`) |
+| 21 | Benchmark harness + report | M3 | S8 | 18, 20 | benchmarked (`benchmarks/`, `docs/reports/round-05/README.md`); no speedup claims |
+| 22 | Original logo set + favicons (flat style decided) | M3 | S9 | 1, brand palette | implemented, **PROVISIONAL** until #28; monochrome until palette chosen (`docs/reports/round-05/README.md`) |
+| 23 | Light/dark figure themes | M3 | S9 | 22 | tested + inspected; light-theme contrast issue for colours 5–7 open (`docs/reports/round-05/README.md`) |
+| 24 | Zensical docs complete | M4 release | S10 | all | partial: sectioned nav, 9 real pages, local build has no issues; API reference pages still to write |
 | 25 | CI 3-OS matrix, wheels, sdist, docs workflow | M4 | S10 | 24 | planned |
 | 26 | Release-gate audit report; 3-tool maintenance handoff | M4 | S10 | 25 | planned |
 | 28 | Sibling badge fixes (with permission) + name trademark check | M4 | — | — | planned; **required before anything goes public** |

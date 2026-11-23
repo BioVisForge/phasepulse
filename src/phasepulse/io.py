@@ -9,20 +9,26 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import operator
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from itertools import repeat
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from .errors import InputError
-from .model import TrajectorySet, group_long_form
+from .model import TrajectorySet, group_codes
 
 #: Cell values (case-insensitive, surrounding whitespace ignored) read as NaN.
 MISSING_TOKENS = frozenset({"", "nan", "na", "n/a", "null"})
 
 _TSV_SUFFIXES = {".tsv", ".tab"}
+#: Rows converted per chunk (bounds the text held in memory while reading).
+CSV_CHUNK_ROWS = 65_536
 
 
 def _parse(token: str, line: int, column: str) -> float:
@@ -44,6 +50,39 @@ def _parse(token: str, line: int, column: str) -> float:
                 else ""
             )
         ) from None
+
+
+_NAN = float("nan")
+
+
+def _cell(token: str) -> float:
+    """float() with the missing-value tokens; raises ValueError for anything else."""
+    try:
+        return float(token)
+    except ValueError:
+        if token.strip().lower() in MISSING_TOKENS:
+            return _NAN
+        raise
+
+
+def _parse_column(cells: list[str]) -> NDArray[np.float64]:
+    """Convert one column; raises ValueError on any invalid cell (callers locate it exactly)."""
+    if any(map(operator.contains, cells, repeat("_"))):
+        raise ValueError("underscore")  # float() would accept '1_000'; PhasePulse does not
+    try:
+        return np.fromiter(map(float, cells), dtype=np.float64, count=len(cells))
+    except ValueError:
+        return np.fromiter(map(_cell, cells), dtype=np.float64, count=len(cells))
+
+
+def _raise_first_error(
+    records: list[list[str]], lines: list[int], columns: list[tuple[int, str]]
+) -> None:
+    """Re-scan row by row and raise the first invalid cell's InputError (file order)."""
+    for record, line in zip(records, lines, strict=True):
+        for c, name in columns:
+            _parse(record[c], line, name)
+    raise AssertionError("a column failed to parse but no invalid cell was found")
 
 
 def _looks_numeric(token: str) -> bool:
@@ -90,9 +129,46 @@ def read_csv(
     file = Path(path)
     if not file.is_file():
         raise InputError(f"input file {str(file)!r} does not exist or is not a file")
-    raw = file.read_bytes()
     sep = delimiter or ("\t" if file.suffix.lower() in _TSV_SUFFIXES else ",")
-    reader = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), delimiter=sep)
+    with file.open(encoding="utf-8-sig", newline="") as handle:
+        # Streamed: the file is never held in memory as one string.
+        try:
+            return _read_csv_stream(
+                file,
+                csv.reader(handle, delimiter=sep),
+                sep,
+                time,
+                trajectory,
+                states,
+                units,
+                time_unit,
+            )
+        except UnicodeDecodeError as error:
+            bad = error.object[error.start : error.start + 1].hex()
+            raise InputError(
+                f"{str(file)!r} is not valid UTF-8 text (byte 0x{bad} near byte offset "
+                f"{error.start} of a read block); re-save the file as UTF-8"
+            ) from None
+
+
+def _sha256(file: Path) -> str:
+    digest = hashlib.sha256()
+    with file.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _read_csv_stream(
+    file: Path,
+    reader: Any,
+    sep: str,
+    time: str,
+    trajectory: str | None,
+    states: Sequence[str] | None,
+    units: Mapping[str, str] | None,
+    time_unit: str | None,
+) -> TrajectorySet:
 
     header = next(reader, None)
     if header is None:
@@ -114,37 +190,65 @@ def read_csv(
             f"no state columns in {str(file)!r}; expected at least one column besides time"
         )
 
-    times: list[float] = []
-    rows: list[list[float]] = []
-    lines: list[int] = []
-    labels: list[str] = []
+    # Rows are read in chunks: each chunk's numbers are converted column-wise with C-level
+    # float() and its strings dropped, so memory holds arrays rather than text. Any problem
+    # falls back to an exact row-major scan of the chunk; pending rows are always converted
+    # before a structural error is raised, so the first bad cell *in file order* is reported.
+    columns = [(time_col, time), *((c, header[c]) for c in state_cols)]
+    width = len(header)
+    time_parts: list[NDArray[np.float64]] = []
+    value_parts: list[NDArray[np.float64]] = []
+    all_lines: list[int] = []
+    codes: list[int] = []
+    first_seen: dict[str, int] = {}
+    pending: list[list[str]] = []
+    pending_lines: list[int] = []
+
+    def flush() -> None:
+        if not pending:
+            return
+        try:
+            parsed = [_parse_column([r[c] for r in pending]) for c, _ in columns]
+        except ValueError:
+            _raise_first_error(pending, pending_lines, columns)
+            raise  # pragma: no cover - _raise_first_error always raises
+        time_parts.append(parsed[0])
+        value_parts.append(np.column_stack(parsed[1:]))
+        all_lines.extend(pending_lines)
+        pending.clear()
+        pending_lines.clear()
+
     for record in reader:
-        line = reader.line_num
-        if not record or all(not cell.strip() for cell in record):
+        if not record or not "".join(record).strip():
             continue
-        if len(record) != len(header):
+        line = reader.line_num
+        if len(record) != width:
+            flush()
             raise InputError(
-                f"line {line} has {len(record)} fields, expected {len(header)} ({sep!r}-separated)"
+                f"line {line} has {len(record)} fields, expected {width} ({sep!r}-separated)"
             )
         if traj_col is not None:
             label = record[traj_col].strip()
             if not label:
+                flush()
                 raise InputError(f"line {line}: empty trajectory id in column {trajectory!r}")
-            labels.append(label)
-        times.append(_parse(record[time_col], line, time))
-        rows.append([_parse(record[c], line, header[c]) for c in state_cols])
-        lines.append(line)
-    if not rows:
+            codes.append(first_seen.setdefault(label, len(first_seen)))
+        pending.append(record)
+        pending_lines.append(line)
+        if len(pending) >= CSV_CHUNK_ROWS:
+            flush()
+    flush()
+    if not time_parts:
         raise InputError(f"{str(file)!r} has a header but no data rows")
-
-    time_arr = np.asarray(times, dtype=np.float64)
-    values = np.asarray(rows, dtype=np.float64)
-    source_rows = np.asarray(lines, dtype=np.int64)
+    time_arr = np.concatenate(time_parts)
+    values = np.concatenate(value_parts)
+    source_rows = np.asarray(all_lines, dtype=np.int64)
     if traj_col is None:
         ids: tuple[str, ...] = (file.stem,)
-        offsets = np.array([0, len(rows)], dtype=np.int64)
+        offsets = np.array([0, len(time_arr)], dtype=np.int64)
     else:
-        ids, perm, offsets = group_long_form(labels)
+        ids = tuple(first_seen)
+        perm, offsets = group_codes(np.asarray(codes, dtype=np.int64), len(ids))
         time_arr, values, source_rows = time_arr[perm], values[perm], source_rows[perm]
 
     return TrajectorySet(
@@ -159,7 +263,7 @@ def read_csv(
         provenance={
             "source": "csv",
             "path": str(file),
-            "sha256": hashlib.sha256(raw).hexdigest(),
+            "sha256": _sha256(file),
             "delimiter": sep,
             "time_column": time,
             "trajectory_column": trajectory,
