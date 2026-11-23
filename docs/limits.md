@@ -11,8 +11,9 @@
 - **CSV reading is pure Python** and is the slowest stage: on the benchmark host a 849 MB CSV
   (10 M rows) took 62.7 s and 2.1 GB peak memory, against 1.25 s for the same data as NPZ. Prefer
   NPZ for large data.
-- **Light-theme contrast:** Okabe–Ito colours 5–7 (orange, sky blue, yellow) are below 3:1 contrast
-  on white, so with five or more trajectories some lines are hard to see.
+- **Line colours:** each theme uses only the Okabe–Ito colours with at least 3:1 contrast
+  against its background (light: 4, dark: 7); further trajectories switch to dashed, dotted and
+  dash-dot lines. Combinations repeat after 16 (light) or 28 (dark) trajectories.
 - **JAX input is experimental** (tested locally against real JAX, not yet in CI).
 - **No interactive HTML viewer** (deferred).
 - **No out-of-core path:** data must fit in memory.

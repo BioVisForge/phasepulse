@@ -381,6 +381,7 @@ def animate_phase(
         output=out,
         markers=show_markers,
         decimation=scene.decimation,
+        styles=scene.styles,
         render=render_info(
             out, geom, title=title, show_markers=show_markers, equal_aspect=equal_aspect,
             figsize=figsize, dpi=dpi, elev=elev, azim=azim, theme=theme,

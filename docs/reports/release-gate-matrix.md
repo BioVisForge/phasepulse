@@ -21,7 +21,8 @@ History is not overwritten: superseded rows are kept with their date.
 | Engineering: clean wheel import + CLI render | PASS (local, Linux x86_64 only) | `docs/reports/slice-01-csv-to-svg.md` | 2026-11-22 |
 | Engineering: peak RSS / runtime, small/medium/large | PASS (measured, one host) | `docs/reports/round-05/benchmarks.json`; no out-of-core path (logged) | 2026-11-23 |
 | Interactive HTML (Plotly) | **DEFERRED** (not complete) | user decision, rounds 3–5 | 2026-11-22 |
-| Accessibility: data colours ≥ 3:1 on both themes | FAIL (light theme, colours 5–7: 2.25, 2.31, 1.32) | `docs/reports/round-05/README.md` §7; Okabe–Ito kept by user decision | 2026-11-23 |
+| Accessibility: data colours ≥ 3:1 on both themes | FAIL (light theme, colours 5–7: 2.25, 2.31, 1.32) | `docs/reports/round-05/README.md` §7 (superseded below) | 2026-11-23 |
+| Accessibility: default line colours ≥ 3:1 on both themes | PASS (tests) | `trajectory_style` uses only passing colours, then line styles; `tests/test_theme.py` | 2026-11-23 |
 | Docs: Zensical build, no broken links | PASS (local, Zensical 0.1.3) for the current partial site; full docs are M4 | `zensical build --clean`: "No issues found" | 2026-11-23 |
 | Docs/UX: install matrix Linux/macOS/Windows (CI) | NOT RUN | no CI yet | 2026-11-22 |
 | Design: sibling style audit with paths | PASS | `docs/decisions/brand-audit.md` | 2026-11-22 |

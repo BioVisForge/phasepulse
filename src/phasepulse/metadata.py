@@ -53,6 +53,7 @@ def build_metadata(
     render: dict[str, Any],
     markers: bool = True,
     decimation: dict[str, Any] | None = None,
+    styles: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Describe the input, selection, gaps, transformations and rendering of one output.
 
@@ -80,6 +81,7 @@ def build_metadata(
                 "t_last_drawn": None if last is None else float(ts.time[last]),
                 "start_marker": _marker(ts, j, first) if markers else None,
                 "end_marker": _marker(ts, j, last) if markers else None,
+                "style": None if styles is None else styles[j],
             }
         )
     bounds = {

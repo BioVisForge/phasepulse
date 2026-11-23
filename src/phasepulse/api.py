@@ -213,6 +213,7 @@ def plot_phase(
         output=out,
         markers=show_markers,
         decimation=scene.decimation,
+        styles=scene.styles,
         render=render_info(
             out,
             geom,

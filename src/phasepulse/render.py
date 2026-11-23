@@ -39,6 +39,15 @@ TRAJECTORY_COLORS = (
     "#F0E442",
 )
 TEXT_COLOR = "#1f2328"
+#: Minimum WCAG 2.x contrast of a default line colour against the theme background.
+MIN_LINE_CONTRAST = 3.0
+#: Line styles used once the colours that pass MIN_LINE_CONTRAST are used up.
+LINE_STYLES: tuple[tuple[str, Any], ...] = (
+    ("solid", "-"),
+    ("dashed", (0, (5.0, 2.0))),
+    ("dotted", (0, (1.0, 1.6))),
+    ("dashdot", (0, (6.0, 2.0, 1.0, 2.0))),
+)
 #: Figure themes. Only non-data elements change; trajectory colours (TRAJECTORY_COLORS) are the
 #: same in both themes. Neutral values pending the suite brand palette (brand-audit.md section 4).
 THEMES: dict[str, dict[str, str]] = {
@@ -116,6 +125,32 @@ def check_decimation(method: str | None, tolerance_px: float, *, n_axes: int) ->
             "decimation is available for 2D portraits only (3D projection is not linear); "
             "use full resolution for 3D"
         )
+
+
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG 2.x contrast ratio between two ``#rrggbb`` colours."""
+
+    def luminance(h: str) -> float:
+        c = [int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def trajectory_style(index: int, theme: str = "light") -> tuple[str, str, Any]:
+    """Default ``(colour, style name, Matplotlib dash)`` of trajectory ``index`` in ``theme``.
+
+    Only Okabe-Ito colours reaching :data:`MIN_LINE_CONTRAST` against the theme background are used
+    (light: 4 of 7, dark: 7 of 7); after they are used up, the line style changes instead of reusing
+    a colour that fails. Combinations repeat after ``colours x 4 styles`` trajectories.
+    """
+    background = THEMES[theme]["background"]
+    passing = [c for c in TRAJECTORY_COLORS if contrast_ratio(c, background) >= MIN_LINE_CONTRAST]
+    colour = passing[index % len(passing)]
+    name, dash = LINE_STYLES[(index // len(passing)) % len(LINE_STYLES)]
+    return colour, name, dash
 
 
 def axis_label(state: str, unit: str | None) -> str:
@@ -266,8 +301,10 @@ class PhaseScene:
         selection = " and ".join(geom.axes)
 
         self.artists: list[_Artists | None] = []
+        self.styles: list[dict[str, str]] = []
         for j, name in enumerate(ts.ids):
-            color = TRAJECTORY_COLORS[j % len(TRAJECTORY_COLORS)]
+            color, style_name, dash = trajectory_style(j, self.theme_name)
+            self.styles.append({"color": color, "linestyle": style_name})
             segs = geom.trajectory_segments(j)
             if not segs:
                 warnings.warn(
@@ -284,6 +321,7 @@ class PhaseScene:
                 style: dict[str, Any] = {
                     "colors": color,
                     "linewidths": 1.4,
+                    "linestyles": dash,
                     "label": name,
                     "zorder": 2,
                     "gid": f"line:{name}",
