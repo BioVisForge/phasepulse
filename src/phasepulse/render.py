@@ -176,6 +176,7 @@ def render_static(
     dpi: int = 120,
     elev: float = DEFAULT_ELEV,
     azim: float = DEFAULT_AZIM,
+    reserve_title_line: bool = False,
 ) -> Figure:
     """Build a 2D or 3D phase-portrait figure from prepared geometry (not saved).
 
@@ -194,6 +195,7 @@ def render_static(
         dpi=dpi,
         elev=elev,
         azim=azim,
+        reserve_title_line=reserve_title_line,
     )
     return scene.figure
 
@@ -235,7 +237,11 @@ class PhaseScene:
         decimate: str | None = None,
         tolerance_px: float = DEFAULT_TOLERANCE_PX,
         theme: str = "light",
+        reserve_title_line: bool | None = None,
     ) -> None:
+        # The title line is reserved where a time label will use it (animations), or on request
+        # (to render a static figure with an animation's layout); static plots do not reserve it.
+        self.reserve_title_line = time_label if reserve_title_line is None else reserve_title_line
         if theme not in THEMES:
             raise InputError(f"unknown theme {theme!r}; use {' or '.join(THEMES)}")
         self.theme_name, self.theme = theme, THEMES[theme]
@@ -380,11 +386,11 @@ class PhaseScene:
             set_label(axis_label(axis, ts.units.get(axis)), color=theme["text"])
         if equal_aspect:
             ax.set_aspect("equal", adjustable="box")
-        # One canonical layout title for static plots and every animation frame: the user's
-        # title, or an invisible placeholder reserving the same line, so the time label can live
-        # in the title without ever changing the axes layout.
+        # Layout title: the user's title, or (animations) an invisible placeholder reserving the
+        # line the time label will use, so per-frame titles never change the axes layout.
         self.title, self.time_label = title, time_label
-        ax.set_title(title or LAYOUT_PLACEHOLDER, color=theme["text"])
+        layout_title = title or (LAYOUT_PLACEHOLDER if self.reserve_title_line else "")
+        ax.set_title(layout_title, color=theme["text"])
         if three_d:
             # mplot3d's default locators crowd overlapping tick labels on the receding axes.
             for axis in (ax.xaxis, ax.yaxis, ax.zaxis):

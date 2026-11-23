@@ -28,5 +28,7 @@ trajectory are recorded in the metadata.
   with `t ≤` the frame time. Nothing is interpolated to the frame time.
 - A trajectory is not drawn before its first sample. After its last sample it is frozen and shows
   the end marker. If the cursor sample is in a gap, no head marker is shown.
-- The physical time is shown in the axes title. The axes layout is fixed for the whole animation
-  and is identical to the static plot's, so the last frame matches the static figure.
+- The physical time is shown in the axes title. The axes layout is computed once and fixed for
+  the whole animation. A static plot without a title does not reserve that title line, so its axes
+  are slightly taller. Rendered with the same layout, the last frame's plotting area matches the
+  static figure pixel for pixel (tested).

@@ -575,7 +575,8 @@ def test_time_label_in_title_keeps_axes_identical_to_static(
 ) -> None:
     ts = read_csv(orbit_csv, trajectory="trajectory")
     geom = prepare(ts, axes)
-    static = render_static(ts, geom, title=title, figsize=(6, 5), dpi=60)
+    # The static plot rendered with the animation's frozen layout (title line reserved).
+    static = render_static(ts, geom, title=title, figsize=(6, 5), dpi=60, reserve_title_line=True)
     scene = PhaseScene(ts, geom, head=True, time_label=True, title=title, figsize=(6, 5), dpi=60)
     positions = set()
     titles = []
@@ -589,3 +590,14 @@ def test_time_label_in_title_keeps_axes_identical_to_static(
     assert titles[0] == f"{prefix}t = 0 s" and titles[-1] == f"{prefix}t = 14 s"
     assert static.axes[0].get_title() == (title or "")
     assert_same_plotting_area(static, scene.figure)  # final frame vs static, pixel for pixel
+
+
+def test_static_plot_without_title_reserves_no_title_band(orbit_csv: Path) -> None:
+    ts = read_csv(orbit_csv, trajectory="trajectory")
+    geom = prepare(ts, ("x", "y"))
+    plain = render_static(ts, geom, figsize=(6, 5), dpi=60).axes[0].get_position()
+    animated = PhaseScene(ts, geom, time_label=True, figsize=(6, 5), dpi=60).ax.get_position()
+    assert plain.height > animated.height  # the band exists only where a time label needs it
+    assert plain.y0 == pytest.approx(animated.y0)
+    titled = render_static(ts, geom, title="T", figsize=(6, 5), dpi=60).axes[0].get_position()
+    assert titled.height == pytest.approx(animated.height, abs=0.01)  # a real title takes the line
