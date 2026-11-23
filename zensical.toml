@@ -23,6 +23,9 @@ nav = [
     { "CLI" = "cli.md" },
     { "Limits" = "limits.md" },
   ] },
+  { "Project" = [
+    { "Maintenance handoff" = "maintenance-handoff.md" },
+  ] },
 ]
 
 [project.theme]

@@ -1,0 +1,35 @@
+"""Version and release metadata agree across pyproject, Cargo, CITATION and CHANGELOG."""
+
+import re
+import tomllib
+from pathlib import Path
+
+import phasepulse
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def pyproject_version() -> str:
+    return tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+
+
+def test_python_and_cargo_versions_agree() -> None:
+    cargo = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
+    release = re.match(r"\d+\.\d+\.\d+", pyproject_version())
+    assert release is not None and release.group(0) == cargo
+
+
+def test_citation_and_changelog_name_the_package_version() -> None:
+    version = pyproject_version()
+    citation = (ROOT / "CITATION.cff").read_text()
+    assert re.search(rf"^version: {re.escape(version)}$", citation, re.M)
+    assert version in (ROOT / "CHANGELOG.md").read_text()
+
+
+def test_installed_version_matches_pyproject() -> None:
+    assert phasepulse.__version__ == pyproject_version()
+
+
+def test_package_metadata_has_no_links_to_unpublished_places() -> None:
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert "urls" not in data["project"]  # added only once the repository is public (#28)

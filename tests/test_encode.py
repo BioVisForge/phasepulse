@@ -2,6 +2,7 @@
 
 import shutil
 import stat
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,10 @@ import pytest
 
 from phasepulse import RenderError, animate_phase
 from phasepulse.encode import GifSink, Mp4Sink, fixed_palette
+
+posix_only = pytest.mark.skipif(
+    sys.platform == "win32", reason="fake ffmpeg is a POSIX shell script"
+)
 
 
 def fake_ffmpeg(tmp_path: Path, body: str) -> str:
@@ -26,6 +31,7 @@ def outputs(directory: Path) -> list[str]:
     return sorted(p.name for p in directory.iterdir() if p.is_file())
 
 
+@posix_only
 def test_ffmpeg_failure_is_reported_and_leaves_no_file(
     orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -42,6 +48,7 @@ def test_ffmpeg_failure_is_reported_and_leaves_no_file(
     assert outputs(out_dir) == []
 
 
+@posix_only
 def test_ffmpeg_exiting_early_is_reported_and_leaves_no_file(
     orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -105,6 +112,7 @@ def test_mp4_sink_rejects_wrong_frame_size(tmp_path: Path) -> None:
     assert outputs(tmp_path) == []
 
 
+@posix_only
 def test_mp4_metadata_records_ffmpeg_version_and_exact_arguments(
     orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -134,6 +142,7 @@ def test_mp4_metadata_records_ffmpeg_version_and_exact_arguments(
     assert "reproducible" in enc and "same ffmpeg version" in enc["reproducible"]
 
 
+@posix_only
 def test_ffmpeg_gif_failure_leaves_no_file(
     orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

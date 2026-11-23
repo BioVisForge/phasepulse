@@ -55,8 +55,8 @@ user authorization).
 | 21 | Benchmark harness + report | M3 | S8 | 18, 20 | benchmarked (`benchmarks/`, `docs/reports/round-05/README.md`); no speedup claims |
 | 22 | Original logo set + favicons (flat style decided) | M3 | S9 | 1, brand palette | implemented, **PROVISIONAL** until #28; monochrome until palette chosen (`docs/reports/round-05/README.md`) |
 | 23 | Light/dark figure themes | M3 | S9 | 22 | tested + inspected; light-theme contrast issue for colours 5–7 open (`docs/reports/round-05/README.md`) |
-| 24 | Zensical docs complete | M4 release | S10 | all | partial: sectioned nav, 9 real pages, local build has no issues; API reference pages still to write |
-| 25 | CI 3-OS matrix, wheels, sdist, docs workflow | M4 | S10 | 24 | planned |
-| 26 | Release-gate audit report; 3-tool maintenance handoff | M4 | S10 | 25 | planned |
+| 24 | Zensical docs complete | M4 release | S10 | all | partial: 11 real pages, every example tested (also against the installed wheel); **API reference missing** |
+| 25 | CI 3-OS matrix, wheels, sdist, docs workflow | M4 | S10 | 24 | written + actionlint-clean; **NOT RUN** on GitHub; Linux local equivalent PASS (`docs/reports/round-06/ci_local.log`) |
+| 26 | Release-gate audit report; 3-tool maintenance handoff | M4 | S10 | 25 | done (`docs/reports/round-06/release-gate-report.md`, `docs/maintenance-handoff.md`); verdict: not releasable yet |
 | 28 | Sibling badge fixes (with permission) + name trademark check | M4 | — | — | planned; **required before anything goes public** |
 | 27 | PyPI/GitHub release | M4 | — | 26, 28 + **user authorization** | blocked (authorization) |

@@ -1,6 +1,7 @@
 """OSError while writing outputs: clear error (CLI exit 2) and never a partial or orphaned file."""
 
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -65,7 +66,9 @@ def test_animation_metadata_failure_does_not_publish_the_gif(
     assert files(out_dir) == []
 
 
-@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permissions")
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0, reason="POSIX permissions; root ignores them"
+)
 @pytest.mark.parametrize(("command", "name"), [("plot", "o.svg"), ("animate", "o.gif")])
 def test_cli_unwritable_output_directory_exits_2(
     orbit_csv: Path, out_dir: Path, capsys: pytest.CaptureFixture[str], command: str, name: str
@@ -84,7 +87,9 @@ def test_cli_unwritable_output_directory_exits_2(
     assert files(out_dir) == []
 
 
-@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores file permissions")
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0, reason="POSIX permissions; root ignores them"
+)
 def test_cli_unreadable_input_exits_2(
     write_csv, out_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:  # type: ignore[no-untyped-def]

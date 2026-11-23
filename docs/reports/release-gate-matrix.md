@@ -30,3 +30,17 @@ History is not overwritten: superseded rows are kept with their date.
 | Release: name and trademark verified (#28) | BLOCKED | trademark check not run; required before anything is public | 2026-11-22 |
 | Release: CITATION, changelog, sdist/wheels, trusted publishing | NOT RUN | Milestone 4 | 2026-11-22 |
 | Release: publication | BLOCKED | needs explicit user authorization | 2026-11-22 |
+
+### Round 6 additions (2026-11-23) — full per-gate audit in `docs/reports/round-06/release-gate-report.md`
+
+| Gate | Status | Evidence / reason | Updated |
+|---|---|---|---|
+| Local CI equivalent (Linux x86_64): sync, release build, Rust + Python gates, coverage, docs, actionlint, wheel + sdist, clean installs | PASS | `docs/reports/round-06/ci_local.log` (`scripts/ci_local.sh`) | 2026-11-23 |
+| CI on Linux/macOS/Windows (`ci.yml`) | NOT RUN | Actions disabled, nothing pushed | 2026-11-23 |
+| Release workflow with trusted publishing (`release.yml`) | NOT RUN / BLOCKED | repository not public; no PyPI publisher; needs authorization | 2026-11-23 |
+| Docs examples run (README + docs/*.md), also against the installed wheel | PASS | `tests/test_docs_examples.py`; `round-06/release_gate_extra.log` | 2026-11-23 |
+| API reference pages | FAIL (missing) | not written yet | 2026-11-23 |
+| Python dependency audit | PASS | pip-audit 2.10.1, no known vulnerabilities | 2026-11-23 |
+| Rust dependency audit | NOT RUN | cargo-audit not installed | 2026-11-23 |
+| Brand palette | BLOCKED | user decision pending | 2026-11-23 |
+| Maintenance handoff (three tools) | PASS | `docs/maintenance-handoff.md` | 2026-11-23 |

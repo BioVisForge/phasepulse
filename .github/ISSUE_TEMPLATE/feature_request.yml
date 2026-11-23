@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an improvement to visualizing precomputed trajectories
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PhasePulse only visualizes trajectories that were computed elsewhere. Solvers, equilibria,
+        Lyapunov exponents, bifurcation or attractor detection, vector-field estimation and fitting
+        are out of scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which visualization problem does this solve?
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should PhasePulse do, and what should the metadata record?
