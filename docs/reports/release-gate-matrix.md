@@ -13,6 +13,8 @@ History is not overwritten: superseded rows are kept with their date.
 | Science: fixed axes/camera across frames | PASS (tests) | `tests/test_animation.py` | 2026-11-22 |
 | Science: 2D/3D geometry tests + manual inspection | PASS, with a known 3D depth-order limitation (strict xfail) | round reports 1–4 | 2026-11-22 |
 | **Engineering: streaming animation encoder, no all-frames-in-RAM** (`PROMPTS/02`, `rust-and-performance.md`) | **DEVIATION (open)** | GIF via Pillow buffers frames; capped at 300 (`docs/decisions/0005-gif-memory-deviation.md`). MP4 streams. | 2026-11-22 |
+| Engineering: streaming encoder — MP4 and GIF with ffmpeg | PASS (tests) | `FfmpegGifSink`/`Mp4Sink` stream one frame at a time; `tests/test_gif.py` | 2026-11-23 |
+| Engineering: streaming encoder — GIF Pillow fallback (no ffmpeg) | **DEVIATION (open)** | buffers frames, capped at 300; `docs/decisions/0005-gif-memory-deviation.md` (narrowed 2026-11-23) | 2026-11-23 |
 | Engineering: Rust fmt/clippy/test | PASS (local) | round reports | 2026-11-22 |
 | Engineering: pytest coverage ≥ 90 % | PASS (local) | round reports | 2026-11-22 |
 | Engineering: ruff, mypy strict | PASS (local) | round reports | 2026-11-22 |

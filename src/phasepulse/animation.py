@@ -25,9 +25,12 @@ from .api import DataSource, _load, render_info
 from .encode import (
     ANIMATION_FORMATS,
     GIF_MAX_FRAMES,
+    FfmpegGifSink,
     FrameSink,
     GifSink,
     Mp4Sink,
+    ffmpeg_available,
+    fixed_palette,
     require_ffmpeg,
 )
 from .errors import InputError
@@ -115,12 +118,13 @@ def frame_count(
 
 
 def check_gif_frames(count: int, source: str) -> None:
-    """Refuse GIFs above :data:`GIF_MAX_FRAMES` (Pillow buffers every GIF frame in memory)."""
+    """Refuse Pillow-fallback GIFs above :data:`GIF_MAX_FRAMES` (Pillow buffers every frame)."""
     if count > GIF_MAX_FRAMES:
         raise InputError(
-            f"GIF output is limited to {GIF_MAX_FRAMES} frames (requested {count}, from {source}), "
-            "because Pillow keeps every GIF frame in memory until the file is written. Write .mp4 "
-            "instead (frames stream to ffmpeg), or lower n_frames / duration / fps."
+            f"GIF output is limited to {GIF_MAX_FRAMES} frames (requested {count}, from {source}) "
+            "when ffmpeg is not installed: the Pillow fallback keeps every GIF frame in memory. "
+            "Install ffmpeg (GIF output then streams, with no limit), write .mp4 instead, or "
+            "lower n_frames / duration / fps."
         )
 
 
@@ -324,8 +328,9 @@ def animate_phase(
     check_animation_output(out)
     _check_trail(trail)
     _, count, source = frame_count(fps=fps, duration=duration, n_frames=n_frames)
-    if out.suffix.lower() == ".gif":
-        check_gif_frames(count, source)  # before any data is read or anything is rendered
+    if out.suffix.lower() == ".gif" and not ffmpeg_available():
+        # Pillow fallback buffers frames: cap it before any data is read or rendered.
+        check_gif_frames(count, source)
     ts = _load(
         data, time=time, trajectory=trajectory, states=states, units=units, time_unit=time_unit
     )
@@ -337,11 +342,21 @@ def animate_phase(
         decimate=decimate, tolerance_px=tolerance_px, theme=theme,
     )  # fmt: skip
     media = staged_path(out)
+    try:
+        media.touch()  # fail with OutputError now, not inside an encoder process later
+    except OSError as error:
+        raise output_error("animation", out, error) from error
     sink: FrameSink | None = None
     try:
         if out.suffix.lower() == ".gif":
             # One fixed palette for all frames, taken from the final (most complete) frame.
-            sink = GifSink(media, plan.fps, _final_frame(ts, geom, plan, trail, scene))
+            reference = _final_frame(ts, geom, plan, trail, scene)
+            palette = fixed_palette(reference)
+            height, width = reference.shape[:2]
+            if ffmpeg_available():
+                sink = FfmpegGifSink(media, plan.fps, width, height, palette)
+            else:
+                sink = GifSink(media, plan.fps, palette)
         states_iter = frame_states(ts, geom, plan, trail=trail)
         for frame in render_frames(scene, states_iter, time_unit=ts.time_unit):
             if sink is None:

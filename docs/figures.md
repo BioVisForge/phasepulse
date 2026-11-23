@@ -11,8 +11,9 @@
 | `trail` | none | show only samples newer than this physical-time span |
 | `dpi` | 120 | resolution (both siblings use 120) |
 
-Outputs: SVG, PNG and PDF for figures; GIF (Pillow, at most 300 frames) and MP4 (ffmpeg) for
-animations. All files are staged under a temporary name and published together with their
+Outputs: SVG, PNG and PDF for figures; GIF and MP4 for animations. GIF uses ffmpeg with one fixed
+palette when ffmpeg is installed (frames stream, no limit), and otherwise a Pillow fallback with the
+same palette, capped at 300 frames. The metadata records which encoder ran. All files are staged under a temporary name and published together with their
 metadata, so a failed write leaves nothing behind.
 
 **3D limitation:** Matplotlib's `mplot3d` orders whole trajectories by their nearest point, so

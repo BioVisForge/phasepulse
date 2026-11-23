@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from phasepulse import RenderError, animate_phase
-from phasepulse.encode import GifSink, Mp4Sink
+from phasepulse.encode import GifSink, Mp4Sink, fixed_palette
 
 
 def fake_ffmpeg(tmp_path: Path, body: str) -> str:
@@ -60,6 +60,7 @@ def test_ffmpeg_exiting_early_is_reported_and_leaves_no_file(
 def test_failure_during_gif_rendering_leaves_no_file(
     orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("phasepulse.encode.shutil.which", lambda name: None)  # Pillow fallback sink
     calls = {"n": 0}
     original = GifSink.write
 
@@ -78,13 +79,18 @@ def test_failure_during_gif_rendering_leaves_no_file(
 
 
 def test_gif_sink_without_frames() -> None:
-    sink = GifSink(Path("unused.gif"), 10.0, np.zeros((4, 4, 4), dtype=np.uint8))
+    sink = GifSink(Path("unused.gif"), 10.0, fixed_palette(np.zeros((4, 4, 4), dtype=np.uint8)))
     with pytest.raises(RenderError, match="no frames"):
         sink.close()
 
 
 def test_gif_delay_never_zero() -> None:
-    assert GifSink(Path("unused.gif"), 1000.0, np.zeros((2, 2, 4), dtype=np.uint8)).delay_ms == 10
+    assert (
+        GifSink(
+            Path("unused.gif"), 1000.0, fixed_palette(np.zeros((2, 2, 4), dtype=np.uint8))
+        ).delay_ms
+        == 10
+    )
 
 
 @pytest.mark.skipif(
@@ -126,3 +132,17 @@ def test_mp4_metadata_records_ffmpeg_version_and_exact_arguments(
     assert args[args.index("-s") + 1] == "246x205"
     assert args[args.index("-c:v") + 1] == "libx264"
     assert "reproducible" in enc and "same ffmpeg version" in enc["reproducible"]
+
+
+def test_ffmpeg_gif_failure_leaves_no_file(
+    orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exe = fake_ffmpeg(tmp_path, 'cat > /dev/null\necho "Invalid palette" >&2\nexit 1\n')
+    monkeypatch.setattr("phasepulse.encode.shutil.which", lambda name: exe)
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    with pytest.raises(RenderError, match=r"ffmpeg failed with exit code 1: Invalid palette"):
+        animate_phase(
+            orbit_csv, trajectory="trajectory", output=out_dir / "o.gif", n_frames=3, dpi=40
+        )
+    assert outputs(out_dir) == []

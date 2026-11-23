@@ -1,7 +1,13 @@
 # 0005 — Open deviation: GIF output does not stream (buffers frames in memory)
 
-**Status:** accepted as an **open deviation** (user decision, 2026-11-22). Not resolved. Tracked as
-`DEVIATION (open)` in `docs/reports/release-gate-matrix.md`, never as PASS.
+**Status (updated 2026-11-23, round 6):** **closed for the ffmpeg path, still open for the Pillow
+fallback only.** When ffmpeg is installed, GIF frames stream through an ffmpeg pipe with a fixed
+palette (`FfmpegGifSink`): one RGBA frame in memory at a time, no frame cap. Only the fallback
+(ffmpeg absent) still buffers frames and is capped. Tracked in `docs/reports/release-gate-matrix.md`
+as **PASS (ffmpeg path)** plus **DEVIATION (open, Pillow fallback)**.
+
+History: accepted as an open deviation on 2026-11-22 (Pillow-only GIF); narrowed on 2026-11-23 by
+user decision.
 
 ## Rules departed from
 
@@ -29,7 +35,17 @@ MP4 output **does** stream (one RGBA frame at a time into an ffmpeg pipe) and sa
 - `PROMPTS/02` is **not complete** while this deviation is open.
 - Metadata states it: `animation.encoder.buffering` and `animation.encoder.max_frames`.
 
-## Path to closing it
+## Round 6 resolution (user decision)
+
+- GIF uses ffmpeg (`paletteuse=dither=none`) with one fixed palette whenever ffmpeg is on PATH.
+  Measured in round 5: ffmpeg's own peak about 73 MiB, flat for 100/300/600 frames.
+- The capped Pillow fallback uses the **same** palette with an exact NumPy colour mapping, so it no
+  longer greys whites. It still buffers frames: this is the remaining open deviation.
+- Metadata records `encoder` (`ffmpeg` or `pillow`), `fallback_reason`, the palette (method, entries,
+  mapping, SHA-256), ffmpeg version and arguments, the stored frame delays, and `max_frames` (fallback
+  only).
+
+## Path to closing it (historical)
 
 Round 5 measures a streaming GIF path: ffmpeg's GIF muxer fed frame by frame with one fixed palette
 (`paletteuse`), with capped Pillow as the fallback when ffmpeg is absent. The numbers go to the user

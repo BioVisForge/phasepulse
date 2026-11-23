@@ -1,10 +1,11 @@
 # Limits and open issues
 
-- **GIF does not stream.** Pillow keeps every frame in memory, so GIF output is capped at 300
-  frames (about 337 MiB peak at 720×600). This is an open deviation from the project's streaming
-  rule; MP4 streams. See `decisions/0005-gif-memory-deviation.md`.
-- **GIF colours are approximate.** Pillow's palette mapping shifts some colours (pure white becomes
-  `#fcfcfc`). MP4 and static figures are not affected.
+- **GIF without ffmpeg does not stream.** With ffmpeg installed, GIF frames stream through ffmpeg
+  (no frame limit). Without it, PhasePulse falls back to Pillow, which keeps every frame in memory,
+  so the fallback is capped at 300 frames (about 337 MiB peak at 720×600). This is the one open
+  deviation from the streaming rule (`decisions/0005-gif-memory-deviation.md`).
+- **GIF colours are limited to one fixed 256-colour palette** taken from the final frame. Both
+  encoders use the same palette; white, text and data colours are exact.
 - **3D depth order is approximate** (per trajectory, not per segment).
 - **Decimation is 2D-only** and does not preserve topology.
 - **CSV reading is pure Python** and is the slowest stage: on the benchmark host a 849 MB CSV

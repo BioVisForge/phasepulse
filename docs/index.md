@@ -11,8 +11,8 @@ data. Every output comes with a `<file>.metadata.json` sidecar stating exactly w
 
 !!! warning "Pre-release"
     Version `0.1.0.dev0`, not published. The logo and name are provisional (name and trademark
-    check pending). GIF output is capped at 300 frames because Pillow keeps every GIF frame in
-    memory; this is an open deviation from the streaming rule (see [Limits](limits.md)).
+    check pending). With ffmpeg installed, GIF and MP4 frames stream with no frame limit; without
+    ffmpeg, GIF falls back to Pillow, capped at 300 frames (see [Limits](limits.md)).
 
 ```bash
 phasepulse plot examples/phase_orbit.csv --x x --y y --trajectory-id trajectory -o orbit.svg

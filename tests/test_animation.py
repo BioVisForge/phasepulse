@@ -357,7 +357,7 @@ def test_gif_frames_timing_and_metadata(orbit_csv: Path, tmp_path: Path) -> None
         assert entry["cursor"] == {"orbit": int(want[0]), "spiral": int(want[1])}
     assert anim["cursor"]["last"]["cursor"] == {"orbit": 120, "spiral": 92}
     assert anim["encoder"]["format"] == "gif"
-    assert anim["encoder"]["frame_delay_ms"] == 100 and anim["encoder"]["frames_in_file"] == 12
+    assert anim["encoder"]["frame_delays_ms"] == [100] and anim["encoder"]["frames_in_file"] == 12
     # Everything the static plot records is present too.
     for key in (
         "input",
@@ -383,13 +383,15 @@ def test_gif_bytes_deterministic(orbit_csv: Path, tmp_path: Path) -> None:
 
 
 def test_gif_frame_delay_is_rounded_to_centiseconds_and_recorded(
-    orbit_csv: Path, tmp_path: Path
+    orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Pillow fallback: one fixed delay, rounded to the GIF's 10 ms resolution.
+    monkeypatch.setattr("phasepulse.encode.shutil.which", lambda name: None)
     r = animate_phase(
         orbit_csv, trajectory="trajectory", output=tmp_path / "o.gif", fps=30.0, n_frames=3, dpi=30
     )
     enc = r.metadata["animation"]["encoder"]
-    assert enc["frame_delay_ms"] == 30
+    assert enc["frame_delays_ms"] == [30]
     assert enc["effective_fps"] == pytest.approx(1000 / 30)
 
 
@@ -487,8 +489,9 @@ def test_ended_trajectory_with_trail_stays_frozen() -> None:
 
 
 def test_gif_exactly_300_frames_is_allowed_and_cap_recorded(
-    orbit_csv: Path, tmp_path: Path
+    orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("phasepulse.encode.shutil.which", lambda name: None)  # Pillow fallback
     result = animate_phase(
         orbit_csv,
         trajectory="trajectory",
@@ -521,6 +524,7 @@ def test_gif_over_300_frames_is_rejected_before_rendering(
     def no_work(*args: object, **kwargs: object) -> None:
         raise AssertionError("data was read or rendering started before the frame cap was checked")
 
+    monkeypatch.setattr("phasepulse.encode.shutil.which", lambda name: None)  # Pillow fallback
     monkeypatch.setattr("phasepulse.animation._load", no_work)
     monkeypatch.setattr("phasepulse.animation.PhaseScene", no_work)
     with pytest.raises(
@@ -543,10 +547,11 @@ def test_mp4_is_not_capped(orbit_csv: Path, tmp_path: Path) -> None:
 
 
 def test_gif_reproducibility_is_qualified_by_pillow_version(
-    orbit_csv: Path, tmp_path: Path
+    orbit_csv: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import PIL
 
+    monkeypatch.setattr("phasepulse.encode.shutil.which", lambda name: None)  # Pillow fallback
     enc = animate_phase(
         orbit_csv, trajectory="trajectory", output=tmp_path / "r.gif", n_frames=2, dpi=20
     ).metadata["animation"]["encoder"]

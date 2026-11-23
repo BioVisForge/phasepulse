@@ -320,8 +320,14 @@ def test_cli_animate_mp4_without_ffmpeg_exits_2(
 
 
 def test_cli_animate_gif_over_cap_exits_2_and_suggests_mp4(
-    orbit_csv: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    orbit_csv: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(
+        "phasepulse.encode.shutil.which", lambda name: None
+    )  # cap = Pillow fallback
     code = main(
         [
             "animate",
