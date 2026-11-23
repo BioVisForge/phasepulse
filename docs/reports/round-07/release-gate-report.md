@@ -78,6 +78,11 @@ Evidence files: `ci_local.log` (local CI run, round 7), `cargo_audit.log`,
 | Publication | **BLOCKED** | requires explicit user authorization; not executed |
 | Handoff | PASS | `docs/maintenance-handoff.md` (three tools only; no new packages) |
 
+## Round 8 addendum
+
+Rust API documentation gates (missing docs denied, `cargo doc -D warnings`, 7 doctests, rustdoc published
+in the docs site): PASS locally, NOT RUN in CI. See `../round-08/README.md`.
+
 ## Known limitations (accepted, visible in every test run)
 
 | Limitation | Where it shows | What covers it / what would lift it |

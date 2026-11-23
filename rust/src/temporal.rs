@@ -16,13 +16,33 @@ pub enum CursorError {
     /// `offsets` do not partition `time` into non-empty trajectories.
     BadOffsets,
     /// `taus[index]` is NaN or infinite.
-    NonFiniteTime { index: usize, value: f64 },
+    NonFiniteTime {
+        /// Position of the offending time in `taus`.
+        index: usize,
+        /// The offending value.
+        value: f64,
+    },
 }
 
 /// Cursor for every `(tau, trajectory)` pair, row-major `[taus.len(), n_trajectories]`.
 ///
-/// Cost: one binary search per pair, `O(taus * trajectories * log(samples))`, no allocation beyond
-/// the result.
+/// `tau` is a **physical** time (same units as `time`), not a frame index or video second. Each entry
+/// is the local index of the last sample with `t <= tau` (exact comparison, no tolerance), or `-1` if
+/// `tau` precedes that trajectory's first sample. After a trajectory ends, the cursor stays on its last
+/// sample. A time between two samples selects the earlier one: **nothing is interpolated**. `taus` may
+/// be in any order. Requires `time` already validated by [`crate::trajectory::validate_time`]. Cost is
+/// one binary search per pair.
+///
+/// # Errors
+/// [`CursorError::BadOffsets`] for invalid offsets; [`CursorError::NonFiniteTime`] for a NaN/±inf
+/// `tau`.
+///
+/// ```
+/// use _rust::temporal::time_cursor;
+/// let time = [0.0, 0.1, 0.25, 2.0];
+/// let cursor = time_cursor(&time, &[0, 4], &[-1.0, 0.1, 1.0, 9.0]).unwrap();
+/// assert_eq!(cursor, vec![-1, 1, 2, 3]);
+/// ```
 pub fn time_cursor(time: &[f64], offsets: &[i64], taus: &[f64]) -> Result<Vec<i64>, CursorError> {
     validate_offsets(offsets, time.len()).map_err(|_| CursorError::BadOffsets)?;
     if let Some((index, &value)) = taus.iter().enumerate().find(|(_, t)| !t.is_finite()) {

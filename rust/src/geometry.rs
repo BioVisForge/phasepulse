@@ -41,9 +41,28 @@ fn check(values: &[f64], n_states: usize, columns: &[usize]) -> Result<(), Geome
     Ok(())
 }
 
-/// Split every trajectory into maximal runs of samples whose selected coordinates are finite.
+/// Split every trajectory into maximal runs of samples whose **selected** coordinates are all finite.
 ///
-/// `offsets` must already be validated (see [`crate::trajectory::validate_offsets`]).
+/// `values` is a row-major `[n_samples, n_states]` buffer of state values in the user's units;
+/// `columns` selects the states to draw. Layout: trajectories are concatenated; trajectory `j` owns global rows
+/// `offsets[j]..offsets[j + 1]` (validated by [`crate::trajectory::validate_offsets`]). A sample with any selected coordinate NaN or ±inf is
+/// a **gap**: runs end before it and never bridge it, and runs never cross a trajectory boundary.
+/// Length-1 runs (isolated finite samples) are kept so they can be drawn as points. NaN and inf
+/// samples are counted separately per trajectory (a sample with both counts as NaN). Nothing is
+/// interpolated, reordered or decimated.
+///
+/// # Errors
+/// [`GeometryError::Shape`] if `values.len()` does not match `n_states` and `offsets`;
+/// [`GeometryError::Column`] if a selected column is `>= n_states`.
+///
+/// ```
+/// use _rust::geometry::segments;
+/// let nan = f64::NAN;
+/// // x of the third sample is missing: two runs, and the gap is not bridged.
+/// let values = [0.0, 0.0, 1.0, 1.0, nan, 2.0, 3.0, 3.0, 4.0, 4.0];
+/// let s = segments(&values, 2, &[0, 5], &[0, 1]).unwrap();
+/// assert_eq!((s.start, s.stop, s.nan_samples), (vec![0, 3], vec![2, 5], vec![1]));
+/// ```
 pub fn segments(
     values: &[f64],
     n_states: usize,
@@ -100,8 +119,20 @@ impl Segments {
     }
 }
 
-/// Min/max of each selected column over *drawable* samples, i.e. samples whose selected
-/// coordinates are all finite, so limits match the drawn geometry. `(NaN, NaN)` if none.
+/// Min/max of each selected column over **drawable** samples only.
+///
+/// A sample counts only if all its selected coordinates are finite, so axis limits match the drawn
+/// geometry (a finite `y` next to a missing `x` does not widen the y-limits). Returns `(NaN, NaN)` for
+/// a selection with no drawable sample. Values are in the user's units.
+///
+/// # Errors
+/// [`GeometryError::Shape`] or [`GeometryError::Column`], as for [`segments`].
+///
+/// ```
+/// use _rust::geometry::finite_bounds;
+/// let values = [f64::NAN, -2.0, -3.0, 5.0, 0.5, 4.0];
+/// assert_eq!(finite_bounds(&values, 2, &[0, 1]).unwrap(), vec![(-3.0, 0.5), (4.0, 5.0)]);
+/// ```
 pub fn finite_bounds(
     values: &[f64],
     n_states: usize,
@@ -133,16 +164,31 @@ pub fn finite_bounds(
 /// Clipped segment table (same layout as the `start/stop/trajectory` part of [`Segments`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Clipped {
+    /// Global start row of each clipped segment (inclusive).
     pub start: Vec<i64>,
+    /// Global stop row of each clipped segment (exclusive).
     pub stop: Vec<i64>,
+    /// Owning trajectory of each clipped segment.
     pub trajectory: Vec<i64>,
 }
 
 /// Clip gap-split segments to a per-trajectory row window `[lo[j], hi[j])`.
 ///
-/// Used per animation frame: `hi[j]` is one past the cursor row (draw up to and including the
-/// cursor sample, never beyond), `lo[j]` is the trajectory start or the trail's first row.
-/// Order is preserved; segments are only shortened or dropped, never extended or joined.
+/// Used once per animation frame: `hi[j]` is one past the cursor row (the last sample with
+/// `t <= frame time`), so the drawn path ends **at** the cursor sample, never at an interpolated
+/// point. `lo[j]` is the trajectory start or the trail's first row. Segments are only shortened or
+/// dropped, never extended, joined or reordered, so gaps stay gaps.
+///
+/// # Errors
+/// [`GeometryError::Shape`] if the segment arrays differ in length, the windows `lo`/`hi` differ in
+/// length, or a segment names a trajectory without a window.
+///
+/// ```
+/// use _rust::geometry::clip_segments;
+/// // Runs [0, 8) and [11, 21) of one trajectory; cursor on row 15.
+/// let c = clip_segments(&[0, 11], &[8, 21], &[0, 0], &[0], &[16]).unwrap();
+/// assert_eq!((c.start, c.stop), (vec![0, 11], vec![8, 16]));
+/// ```
 pub fn clip_segments(
     start: &[i64],
     stop: &[i64],

@@ -35,7 +35,28 @@ pub enum LodError {
     Shape,
 }
 
-/// Decimate every run `[seg_start[i], seg_stop[i])` of `values[:, columns]`.
+/// Opt-in, fidelity-bounded simplification of the drawn path of `values[:, columns]`.
+///
+/// Ramer-Douglas-Peucker in **display pixels** (through `affine`), applied independently to each run
+/// `[seg_start[i], seg_stop[i])`, which callers obtain from [`crate::geometry::segments`], so gaps are
+/// never bridged. Always kept: both ends of every run and each run's first minimum and maximum of each
+/// selected coordinate. Kept rows stay in time order. `max_deviation_px` is **measured** over every
+/// dropped vertex. Only the drawn path changes: time and cursors are untouched, and no new point is
+/// ever created (no interpolation). The simplified path is **not** claimed to be topologically
+/// equivalent.
+///
+/// # Errors
+/// [`LodError::Tolerance`] unless `tolerance_px` is finite and `> 0`; [`LodError::Shape`] for
+/// inconsistent inputs.
+///
+/// ```
+/// use _rust::lod::decimate;
+/// let line: Vec<f64> = (0..100).flat_map(|i| [i as f64, 0.0]).collect();
+/// let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+/// let d = decimate(&line, 2, &[0], &[100], [0, 1], &identity, 0.5).unwrap();
+/// assert_eq!(d.kept, vec![0, 99]); // a straight line keeps only its ends
+/// assert!(d.max_deviation_px <= 0.5);
+/// ```
 pub fn decimate(
     values: &[f64],
     n_states: usize,

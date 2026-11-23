@@ -28,6 +28,10 @@ cargo fmt --check
 cargo clippy -q --all-targets --all-features -- -D warnings
 cargo test -q 2>&1 | grep "test result" | head -1
 
+step "rust docs" "RUSTDOCFLAGS='-D warnings' cargo doc --no-deps && cargo test --doc"
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -q
+cargo test --doc -q 2>&1 | grep "test result" | tail -1
+
 step "python quality" "ruff check . && ruff format --check && mypy src"
 uv run --no-sync ruff check .
 uv run --no-sync ruff format --check src tests benchmarks scripts docs
@@ -36,8 +40,8 @@ uv run --no-sync mypy src
 step "tests + coverage" "pytest --cov=phasepulse --cov-fail-under=90"
 uv run --no-sync pytest -q --cov=phasepulse --cov-fail-under=90 2>&1 | grep -E "passed|failed|Total coverage|SKIPPED|XFAIL"
 
-step "docs" "zensical build --clean"
-uv run --no-project --with "zensical>=0.1" --with "mkdocstrings[python]>=1.0" zensical build --clean 2>&1 | tail -2
+step "docs site (Zensical + rustdoc)" "scripts/build_docs.sh"
+scripts/build_docs.sh 2>&1 | grep -E "No issues|issue|docs site check"
 rm -rf site
 
 step "workflow lint" "actionlint .github/workflows/*.yml"

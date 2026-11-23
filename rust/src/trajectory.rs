@@ -17,6 +17,7 @@ pub enum TimeErrorKind {
 /// First violation found while validating time.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TimeError {
+    /// Which rule was violated.
     pub kind: TimeErrorKind,
     /// Trajectory index (for `BadOffsets`: index into `offsets`).
     pub trajectory: usize,
@@ -29,6 +30,17 @@ pub struct TimeError {
 }
 
 /// Check that `offsets` partitions `n_samples` rows into non-empty trajectories.
+///
+/// `offsets` must start at 0, increase strictly (no empty trajectory) and end at `n_samples`.
+///
+/// # Errors
+/// [`TimeErrorKind::BadOffsets`], with `trajectory` set to the offending index into `offsets`.
+///
+/// ```
+/// use _rust::trajectory::validate_offsets;
+/// assert!(validate_offsets(&[0, 3, 5], 5).is_ok());
+/// assert!(validate_offsets(&[0, 0, 5], 5).is_err()); // empty trajectory
+/// ```
 pub fn validate_offsets(offsets: &[i64], n_samples: usize) -> Result<(), TimeError> {
     let bad = |index: usize| TimeError {
         kind: TimeErrorKind::BadOffsets,
@@ -51,7 +63,9 @@ pub fn validate_offsets(offsets: &[i64], n_samples: usize) -> Result<(), TimeErr
     Ok(())
 }
 
-/// Iterate `(trajectory, start, stop)` row ranges of validated offsets.
+/// Iterate `(trajectory, start, stop)` global row ranges of already validated `offsets`.
+///
+/// Rows are returned in input order; nothing is sorted or merged.
 pub fn ranges(offsets: &[i64]) -> impl Iterator<Item = (usize, usize, usize)> + '_ {
     offsets
         .windows(2)
@@ -59,9 +73,25 @@ pub fn ranges(offsets: &[i64]) -> impl Iterator<Item = (usize, usize, usize)> + 
         .map(|(j, pair)| (j, pair[0] as usize, pair[1] as usize))
 }
 
-/// Validate that time is finite and strictly increasing within every trajectory.
+/// Validate that time is finite and **strictly increasing within every trajectory**.
 ///
-/// Different trajectories are independent: their time ranges may overlap or differ.
+/// `time` holds the physical (model or measurement) time of each sample, in the user's units, which
+/// are not interpreted here. Layout: trajectories are concatenated; trajectory `j` owns global rows
+/// `offsets[j]..offsets[j + 1]` (validated by [`crate::trajectory::validate_offsets`]). Trajectories are independent: their time ranges may overlap or
+/// differ, and their spacing may be irregular. Nothing is sorted, deduplicated or interpolated: the
+/// first violation is reported, and the caller turns it into an error message.
+///
+/// # Errors
+/// The first [`TimeError`] in row order: [`TimeErrorKind::NonFinite`] for NaN/±inf time,
+/// [`TimeErrorKind::NotIncreasing`] for a duplicate or decreasing time, or
+/// [`TimeErrorKind::BadOffsets`].
+///
+/// ```
+/// use _rust::trajectory::{validate_time, TimeErrorKind};
+/// assert!(validate_time(&[0.0, 0.5, 3.0, 0.0, 1.0], &[0, 3, 5]).is_ok()); // two trajectories
+/// let err = validate_time(&[0.0, 1.0, 1.0], &[0, 3]).unwrap_err();
+/// assert_eq!((err.kind, err.sample), (TimeErrorKind::NotIncreasing, 2));
+/// ```
 pub fn validate_time(time: &[f64], offsets: &[i64]) -> Result<(), TimeError> {
     validate_offsets(offsets, time.len())?;
     for (trajectory, start, stop) in ranges(offsets) {

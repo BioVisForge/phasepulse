@@ -24,6 +24,9 @@ nav = [
     { "CLI" = "cli.md" },
     { "Limits" = "limits.md" },
   ] },
+  { "Rust API" = [
+    { "Python ↔ Rust boundary" = "rust.md" },
+  ] },
   { "Project" = [
     { "Maintenance handoff" = "maintenance-handoff.md" },
   ] },

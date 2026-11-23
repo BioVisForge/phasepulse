@@ -1,4 +1,5 @@
-# STATUS: written, NOT RUN on GitHub. The build is run locally (docs/reports/round-06/).
+# STATUS: written, NOT RUN on GitHub. The same build runs locally via scripts/build_docs.sh
+# (docs/reports/round-08/).
 # Deployment to Pages happens only on pushes to main, after the repository is public (#28).
 name: Documentation
 
@@ -25,8 +26,11 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/configure-pages@v5
-      - run: uv run --no-project --with "zensical>=0.1" --with "mkdocstrings[python]>=1.0" zensical build --clean
+      # One command: cargo doc (-D warnings) + Zensical (with mkdocstrings) + rustdoc copied to
+      # site/rust-api/ + a check that the rustdoc index and the Rust API nav link resolve.
+      - run: scripts/build_docs.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

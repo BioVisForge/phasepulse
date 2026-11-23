@@ -86,6 +86,12 @@ with a time cursor and LOD. No speed claim is made. The benchmark protocol
 (`references/PERFORMANCE_PROTOCOL.md`) will decide whether more work moves to Rust, starting with the
 CSV reader if profiling shows it dominates.
 
+## Rust documentation
+
+Every public Rust item is documented (`missing_docs = "deny"` in `rust/Cargo.toml`). The
+rustdoc reference is built by `scripts/build_docs.sh` together with the Zensical site and
+published under `rust-api/`. The Rust API is internal; the Python API is the public interface.
+
 ## Renderer
 
 Matplotlib with the non-interactive Agg/SVG backends (no GUI requirement, no FFmpeg for static

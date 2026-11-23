@@ -8,6 +8,9 @@ rust-version.workspace = true
 description = "Trajectory validation and geometry kernels for PhasePulse"
 publish = false
 
+[lints.rust]
+missing_docs = "deny"
+
 [lib]
 name = "_rust"
 crate-type = ["cdylib", "rlib"]
