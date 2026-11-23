@@ -33,3 +33,13 @@ def test_installed_version_matches_pyproject() -> None:
 def test_package_metadata_has_no_links_to_unpublished_places() -> None:
     data = tomllib.loads((ROOT / "pyproject.toml").read_text())
     assert "urls" not in data["project"]  # added only once the repository is public (#28)
+
+
+def test_license_holder_matches_citation_author() -> None:
+    license_text = (ROOT / "LICENSE").read_text()
+    citation = (ROOT / "CITATION.cff").read_text()
+    given = re.search(r"given-names: (.+)", citation)
+    family = re.search(r"family-names: (.+)", citation)
+    assert given and family
+    holder = f"{given.group(1).strip()} {family.group(1).strip()}"
+    assert re.search(rf"^Copyright \(c\) \d{{4}} {re.escape(holder)}$", license_text, re.M), holder

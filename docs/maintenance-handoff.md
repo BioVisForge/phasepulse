@@ -21,8 +21,11 @@ being modified (MatriPulse `609073e`, TopoPulse `4aef637`).
 
 1. MatriPulse README CI/Docs/Coverage badges point at `bibymaths/…`, while its metadata says
    `BioVisForge/…`. Both siblings show PyPI badges for unpublished packages (roadmap #28).
-2. MatriPulse `release.yml` uses the `macos-13` runner label, which actionlint (2026-11) reports as
-   unknown. PhasePulse's release workflow had the same label and now uses `macos-15-intel`.
+2. **MatriPulse `.github/workflows/release.yml:38` uses the runner label `os: macos-13`**, which
+   actionlint 1.x (run 2026-11-23 via `uv tool run --from actionlint-py actionlint`) reports as
+   unknown. The x86_64 macOS wheel job would not get a runner. Suggested fix (owner's call; not
+   applied): `macos-15-intel`, as in PhasePulse's `release.yml`. TopoPulse only uses `macos-latest`
+   and is not affected.
 3. TopoPulse's release workflow has no sdist job, and its metadata hard-codes `"version": "0.1.0"`.
 4. Sidecar naming, `site_url` casing, the CLI framework and the Python floor differ (see
    `docs/decisions/brand-audit.md` §2).
@@ -46,7 +49,7 @@ being modified (MatriPulse `609073e`, TopoPulse `4aef637`).
 | Check | Command | PhasePulse result (2026-11-23) |
 |---|---|---|
 | Python dependencies | `uv export --frozen --no-hashes --no-emit-project --all-groups --all-extras --format requirements-txt > req.txt && uv tool run pip-audit -r req.txt --no-deps --disable-pip` | pip-audit 2.10.1: **no known vulnerabilities** (139 pinned packages) |
-| Rust dependencies | `cargo install cargo-audit && cargo audit` | **NOT RUN** (cargo-audit not installed) |
+| Rust dependencies | `cargo install cargo-audit --locked && cargo audit` (on NFS homes: `CARGO_HOME=<local dir> cargo audit --db <local dir>`) | cargo-audit 0.23.0: **no vulnerabilities or warnings** (67 crates, 1,561 advisories) |
 | GitHub advisories | Dependabot security updates, once the repositories are public | not active |
 
 Run both audits before every release and monthly. Security reports go through GitHub private

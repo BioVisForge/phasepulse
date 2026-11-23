@@ -1,5 +1,7 @@
 # Release-gate report — PhasePulse 0.1.0.dev0 (2026-11-23)
 
+> **Superseded** by `../round-07/release-gate-report.md`. Kept unchanged below for history.
+
 Produced with the project `release-gate` skill against `references/RELEASE_GATES.md`. Statuses:
 **PASS** (evidence linked), **FAIL**, **NOT RUN**, **BLOCKED**. A BLOCKED or NOT RUN gate is never
 counted as passed. **Verdict: not releasable.** Two gates are BLOCKED (#28 name/trademark, brand

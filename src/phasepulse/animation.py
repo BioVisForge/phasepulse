@@ -313,11 +313,20 @@ def animate_phase(
         head: Mark each running trajectory's current (cursor) sample.
         time_label: Print the frame's physical time.
         show_markers: Start/end markers, as in the static plot.
-        title, time, trajectory, states, units, time_unit, equal_aspect, figsize, elev, azim:
-            As in ``plot_phase``.
+        title: Optional figure title; the frame time is appended to it.
+        time: Time column name (file input only).
+        trajectory: Trajectory-id column name (file input only).
+        states: State columns to read (file input only).
+        units: Unit label per state (file input only); shown as ``state [unit]``.
+        time_unit: Unit of time (file input only); shown with the frame time.
+        equal_aspect: Use the same scale on both axes.
+        figsize: Figure size in inches.
+        elev: 3D camera elevation in degrees (fixed for all frames).
+        azim: 3D camera azimuth in degrees (fixed for all frames).
         dpi: Pixels per inch of the frames.
-        decimate, tolerance_px: Opt-in drawn-path simplification as in ``plot_phase``; the
-            cursor, head marker and frame times always use the raw samples.
+        decimate: ``None`` (default) or ``"rdp"``: opt-in drawn-path simplification as in
+            ``plot_phase``; the cursor, head marker and frame times always use the raw samples.
+        tolerance_px: Largest allowed drawn-path deviation in pixels with ``"rdp"``.
         theme: ``"light"`` (default) or ``"dark"``.
         metadata: Write ``<output>.metadata.json``.
 

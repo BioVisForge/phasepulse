@@ -64,6 +64,9 @@ for biology." These are the only wordings PhasePulse may reuse verbatim.
 5. CLI framework argparse vs typer; Python floor 3.10 vs 3.11; PyO3 0.29 vs 0.23.
 6. Zensical theme: flat nav without palette vs sectioned nav with indigo/teal palette.
 
+7. MatriPulse `.github/workflows/release.yml:38` uses the retired runner label `macos-13`
+   (actionlint: unknown label); added 2026-11-23. Cleanup item 2 in `docs/maintenance-handoff.md`.
+
 None of these are fixed in the siblings (no permission). PhasePulse chooses per row above.
 
 ## 3. Neutral temporary appearance (explicitly NOT a brand claim)

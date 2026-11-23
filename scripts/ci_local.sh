@@ -37,7 +37,7 @@ step "tests + coverage" "pytest --cov=phasepulse --cov-fail-under=90"
 uv run --no-sync pytest -q --cov=phasepulse --cov-fail-under=90 2>&1 | grep -E "passed|failed|Total coverage|SKIPPED|XFAIL"
 
 step "docs" "zensical build --clean"
-uv run --no-project --with "zensical>=0.1" zensical build --clean 2>&1 | tail -2
+uv run --no-project --with "zensical>=0.1" --with "mkdocstrings[python]>=1.0" zensical build --clean 2>&1 | tail -2
 rm -rf site
 
 step "workflow lint" "actionlint .github/workflows/*.yml"

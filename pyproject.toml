@@ -29,7 +29,7 @@ dependencies = ["numpy>=1.26", "matplotlib>=3.8"]
 pandas = ["pandas>=2.1"]
 xarray = ["xarray>=2024.1"]
 jax = ["jax>=0.4"]
-docs = ["zensical>=0.1"]
+docs = ["zensical>=0.1", "mkdocstrings[python]>=1.0"]
 
 [project.scripts]
 phasepulse = "phasepulse.cli:main"

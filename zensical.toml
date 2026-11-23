@@ -20,6 +20,7 @@ nav = [
     { "Performance" = "performance.md" },
   ] },
   { "Reference" = [
+    { "Python API" = "api.md" },
     { "CLI" = "cli.md" },
     { "Limits" = "limits.md" },
   ] },
@@ -54,3 +55,16 @@ pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
 pymdownx.superfences = {}
 toc.permalink = true
+
+# Python API reference generated from the docstrings (Zensical's mkdocstrings support).
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+members_order = "source"
+show_source = false
+show_root_heading = true
+show_root_full_path = false
+show_signature_annotations = true
+separate_signature = true

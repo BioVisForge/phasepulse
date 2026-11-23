@@ -39,8 +39,17 @@ History is not overwritten: superseded rows are kept with their date.
 | CI on Linux/macOS/Windows (`ci.yml`) | NOT RUN | Actions disabled, nothing pushed | 2026-11-23 |
 | Release workflow with trusted publishing (`release.yml`) | NOT RUN / BLOCKED | repository not public; no PyPI publisher; needs authorization | 2026-11-23 |
 | Docs examples run (README + docs/*.md), also against the installed wheel | PASS | `tests/test_docs_examples.py`; `round-06/release_gate_extra.log` | 2026-11-23 |
-| API reference pages | FAIL (missing) | not written yet | 2026-11-23 |
+| API reference pages | FAIL (missing) | not written yet (superseded below) | 2026-11-23 |
 | Python dependency audit | PASS | pip-audit 2.10.1, no known vulnerabilities | 2026-11-23 |
-| Rust dependency audit | NOT RUN | cargo-audit not installed | 2026-11-23 |
+| Rust dependency audit | NOT RUN | cargo-audit not installed (superseded below) | 2026-11-23 |
 | Brand palette | BLOCKED | user decision pending | 2026-11-23 |
 | Maintenance handoff (three tools) | PASS | `docs/maintenance-handoff.md` | 2026-11-23 |
+
+### Round 7 (2026-11-23) — current report: `docs/reports/round-07/release-gate-report.md`
+
+| Gate | Status | Evidence / reason | Updated |
+|---|---|---|---|
+| API reference pages | PASS | `docs/api.md` (mkdocstrings via Zensical), `tests/test_api_reference.py` | 2026-11-23 |
+| Rust dependency audit | PASS | cargo-audit 0.23.0, no findings (`round-07/cargo_audit.log`) | 2026-11-23 |
+| Licence holder consistent | PASS | LICENSE = CITATION author (test) | 2026-11-23 |
+| Known limitations recorded (3D depth-order xfail; real-JAX skip → `jax-cpu` job) | PASS (documented) | round-07 report, "Known limitations" | 2026-11-23 |
