@@ -16,6 +16,9 @@ nav = [
     { "Figures and animations" = "figures.md" },
     { "Decimation" = "decimation.md" },
   ] },
+  { "Scale" = [
+    { "Performance" = "performance.md" },
+  ] },
   { "Reference" = [
     { "CLI" = "cli.md" },
     { "Limits" = "limits.md" },
