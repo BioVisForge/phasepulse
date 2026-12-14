@@ -28,7 +28,7 @@ def test_cli_plot_orbit(
     assert code == 0
     assert out.read_bytes().startswith(b"<?xml")
     assert (tmp_path / "orbit.svg.metadata.json").is_file()
-    assert str(out) in capsys.readouterr().out
+    assert json.loads(capsys.readouterr().out)["output"] == str(out)
 
 
 def test_cli_validate_json(gaps_csv: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -247,7 +247,7 @@ def test_cli_animate_gif(
     meta = json.loads((tmp_path / "o.gif.metadata.json").read_text())
     assert (meta["animation"]["fps"], meta["animation"]["n_frames"]) == (8.0, 5)
     assert meta["time_unit"] == "s"
-    assert str(out) in capsys.readouterr().out
+    assert json.loads(capsys.readouterr().out)["output"] == str(out)
 
 
 def test_cli_animate_duration_trail_and_3d(orbit_csv: Path, tmp_path: Path) -> None:

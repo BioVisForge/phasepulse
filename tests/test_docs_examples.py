@@ -89,6 +89,16 @@ def test_shell_example_runs(doc: str, line: int, command: str, workdir: Path) ->
     assert proc.returncode == 0, f"{doc}:{line}: {command}\n{proc.stderr[-2000:]}"
 
 
+def normalise_help(text: str) -> str:
+    """Make ``--help`` text comparable across Python versions.
+
+    Python 3.13 prints ``-o, --output OUTPUT`` as one metavar (``--output, -o OUTPUT``) where 3.12
+    repeats it (``--output OUTPUT, -o OUTPUT``), and wraps lines differently as a result.
+    """
+    joined = " ".join(text.split())
+    return re.sub(r"(--[\w-]+) ([A-Z_]+), (-\w) \2", r"\1, \3 \2", joined)
+
+
 def test_cli_reference_matches_help_output() -> None:
     text = (ROOT / "docs" / "cli.md").read_text(encoding="utf-8")
     sections = re.findall(
@@ -101,6 +111,6 @@ def test_cli_reference_matches_help_output() -> None:
             argv, capture_output=True, text=True, check=True, env={"COLUMNS": "80", "PATH": ""}
         ).stdout
         live = live.replace("usage: __main__.py", "usage: phasepulse")
-        assert documented.strip() == live.strip(), (
+        assert normalise_help(documented) == normalise_help(live), (
             f"docs/cli.md is stale for 'phasepulse {name} --help'"
         )
