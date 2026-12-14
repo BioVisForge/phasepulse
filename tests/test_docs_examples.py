@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOC_FILES = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
 FENCE = re.compile(r"^```(\w+)\n(.*?)^```", re.S | re.M)
 INSTALL_COMMANDS = {
+    "pip install phasepulse",  # checked against PyPI after publishing
     "uv sync",
     "uv run maturin develop --release --uv",
     "uv sync && uv run maturin develop --release --uv",

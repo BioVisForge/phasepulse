@@ -34,7 +34,7 @@ MatriPulse and TopoPulse are implemented siblings. In the FIRST task: read their
 
 ## Process
 1. Audit existing siblings & relevant external libraries; store evidence. Read `references/COMPETITIVE_BOUNDARY.md`.
-2. Invoke Superpowers' brainstorming/planning and TDD workflows (installed externally). Use the files in `PROMPTS/` for milestones. Don't duplicate plugin skills into this repo.
+2. Invoke Superpowers' brainstorming/planning and TDD workflows (installed externally). Don't duplicate plugin skills into this repo.
 3. Write/review the design and scientific contract BEFORE implementation; keep decisions in `docs/decisions/`.
 4. Implement vertical slices with tests: valid input → Rust operation → Python API → real figure/video output.
 5. At the end of each slice: `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test`, `ruff check`, `mypy` (or justified alternative), `pytest`, and one genuine render/inspect test. Run tools from actual configured environment; do not claim commands passed unless executed.
@@ -52,10 +52,8 @@ MatriPulse and TopoPulse are implemented siblings. In the FIRST task: read their
 - Memory benchmark and cross-platform install test. Explicitly disclose unsupported operations/limits. No release until science, UX, render and package gates pass.
 
 ## Where to look
-- `START_HERE.md` for setup.
+- `README.md` and `CONTRIBUTING.md` for setup.
 - `references/` for input, architecture, brand, competitor and performance contracts.
-- `.claude/skills/` for domain-specific procedures; `PROMPTS/` for execution prompts.
-- `.claude/rules/` for focused constraints.
 - `docs/decisions/` and `docs/reports/` created by the agent for evidence.
 
 ## Closing the BioVisForge loop

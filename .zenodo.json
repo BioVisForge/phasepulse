@@ -1,0 +1,37 @@
+{
+  "title": "PhasePulse: phase-space figures and movies from precomputed trajectories",
+  "description": "PhasePulse renders already-computed, labelled dynamical trajectories as reproducible 2D and 3D phase portraits and physical-time animations (SVG, PNG, PDF, GIF, MP4), with a Python API, a command-line interface and a Rust core. It does not solve, fit, interpolate or analyse models.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Mishra, Abhinav",
+      "orcid": "0009-0005-3179-7408"
+    }
+  ],
+  "keywords": [
+    "visualization",
+    "phase space",
+    "trajectories",
+    "dynamical systems",
+    "phase portrait",
+    "animation",
+    "computational biology",
+    "Python",
+    "Rust"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/BioVisForge/phasepulse",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://biovisforge.github.io/phasepulse/",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ],
+  "language": "eng"
+}

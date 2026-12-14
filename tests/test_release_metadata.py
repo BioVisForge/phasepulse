@@ -34,7 +34,12 @@ def test_installed_version_matches_pyproject() -> None:
 def test_package_metadata_has_no_links_to_unpublished_places() -> None:
     data = tomllib.loads((ROOT / "pyproject.toml").read_text())
     repo = "https://github.com/BioVisForge/phasepulse"
-    assert data["project"]["urls"] == {"Repository": repo, "Issues": f"{repo}/issues"}
+    assert data["project"]["urls"] == {
+        "Documentation": "https://biovisforge.github.io/phasepulse/",
+        "Changelog": f"{repo}/blob/main/CHANGELOG.md",
+        "Repository": repo,
+        "Issues": f"{repo}/issues",
+    }
 
 
 def test_release_workflow_publishes_only_from_version_tags() -> None:
@@ -72,3 +77,13 @@ def test_dependabot_does_not_trigger_workflow_jobs() -> None:
         for job, body in zip(jobs[::2], jobs[1::2], strict=True):
             # deploy only runs for pushes to main, after the guarded build job.
             assert job == "deploy" or re.search(rf"^    if: .*{re.escape(guard)}", body, re.M), job
+
+
+def test_zenodo_metadata_agrees_with_citation() -> None:
+    zenodo = json.loads((ROOT / ".zenodo.json").read_text())
+    citation = (ROOT / "CITATION.cff").read_text()
+    (creator,) = zenodo["creators"]
+    assert creator["name"] == "Mishra, Abhinav"
+    assert f"https://orcid.org/{creator['orcid']}" in citation
+    assert f"license: {zenodo['license']}" in citation
+    assert "version" not in zenodo  # Zenodo takes it from the release tag

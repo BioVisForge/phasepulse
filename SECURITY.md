@@ -1,6 +1,6 @@
 # Security policy
 
-PhasePulse is pre-release (0.1.0.dev0) and not published on PyPI. Please report vulnerabilities through
+Security fixes are made for the latest 0.1.x release. Please report vulnerabilities through
 [GitHub's private vulnerability reporting](https://github.com/BioVisForge/phasepulse/security/advisories/new)
 rather than in a public issue.
 

@@ -9,7 +9,7 @@ being modified (MatriPulse `609073e`, TopoPulse `4aef637`).
 
 | | MatriPulse | TopoPulse | PhasePulse |
 |---|---|---|---|
-| Status | 0.1.0 (per `CITATION.cff`), not on PyPI | 0.1.0, not on PyPI | 0.1.0.dev0, not on PyPI |
+| Status | 0.1.0 (per `CITATION.cff`), not on PyPI | 0.1.0, not on PyPI | 0.1.0 |
 | Python floor | ≥ 3.10 | ≥ 3.11 | ≥ 3.11 |
 | PyO3 / numpy crate | 0.29 / 0.29, `abi3-py310` | 0.23 / 0.23, `abi3-py311` | 0.30 / 0.30, `abi3-py311` |
 | Rust toolchain | pinned 1.88.0 | stable | stable |

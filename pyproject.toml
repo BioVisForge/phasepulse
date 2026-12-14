@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "phasepulse"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Reproducible 2D/3D phase-space figures and movies from precomputed trajectories"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -34,8 +34,9 @@ docs = ["zensical>=0.1", "mkdocstrings[python]>=1.0"]
 [project.scripts]
 phasepulse = "phasepulse.cli:main"
 
-# Only pages that exist: the docs site is not published yet.
 [project.urls]
+Documentation = "https://biovisforge.github.io/phasepulse/"
+Changelog = "https://github.com/BioVisForge/phasepulse/blob/main/CHANGELOG.md"
 Repository = "https://github.com/BioVisForge/phasepulse"
 Issues = "https://github.com/BioVisForge/phasepulse/issues"
 

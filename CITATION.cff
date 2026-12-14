@@ -2,7 +2,8 @@ cff-version: 1.2.0
 message: "If you use PhasePulse, please cite this software."
 title: "PhasePulse"
 type: software
-version: 0.1.0.dev0
+version: 0.1.0
+date-released: 2026-12-14
 authors:
   - family-names: Mishra
     given-names: Abhinav
@@ -10,4 +11,5 @@ authors:
 license: MIT
 abstract: "Reproducible 2D/3D phase-space figures and movies from precomputed, labelled dynamical trajectories."
 repository-code: "https://github.com/BioVisForge/phasepulse"
-# url and a DOI are added only once they exist (no dead links).
+url: "https://biovisforge.github.io/phasepulse/"
+# A DOI is added once Zenodo has issued it.

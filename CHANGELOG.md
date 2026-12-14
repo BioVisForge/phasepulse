@@ -3,7 +3,9 @@
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow semantic versioning once released.
 
-## [Unreleased] — 0.1.0.dev0 (not published)
+## [Unreleased]
+
+## [0.1.0] - 2026-12-14
 
 ### Added
 - 2D and 3D static phase portraits (SVG, PNG, PDF) of precomputed trajectories, with ragged,
