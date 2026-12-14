@@ -1,0 +1,23 @@
+[package]
+name = "phasepulse"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Trajectory validation and geometry kernels for PhasePulse"
+publish = false
+
+[lints.rust]
+missing_docs = "deny"
+
+[lib]
+name = "_rust"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+numpy = "0.30"
+pyo3 = { version = "0.30", features = ["abi3-py311"] }
+
+[dev-dependencies]
+proptest = "1.12"

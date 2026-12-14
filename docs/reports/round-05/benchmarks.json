@@ -1,0 +1,601 @@
+{
+  "machine": {
+    "cpu": "AMD EPYC 7451 24-Core Processor",
+    "logical_cpus": 96,
+    "memory": "527867664 kB",
+    "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "matplotlib": "3.11.2",
+    "pillow": "13.0.0",
+    "phasepulse": "0.1.0.dev0",
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers",
+    "rust_build": "release (maturin develop --release)",
+    "threads": "single-threaded kernels; NumPy/Matplotlib defaults"
+  },
+  "seeds": {
+    "small": 1,
+    "medium": 2,
+    "large": 3,
+    "ragged": 4,
+    "worst": 5,
+    "huge_native": 6
+  },
+  "cases": {
+    "small": {
+      "inputs": {
+        "csv_bytes": 18670,
+        "npz_bytes": 8530
+      },
+      "ingest": {
+        "stages": {
+          "csv_read_csv_total": {
+            "median_s": 0.002021903870627284,
+            "min_s": 0.0019949430134147406,
+            "max_s": 0.0020994190126657486,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "npz_read_npz_total": {
+            "median_s": 0.0008505180012434721,
+            "min_s": 0.0008211222011595964,
+            "max_s": 0.0008992590010166168,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "validate_time_rust": {
+            "median_s": 1.9741710275411606e-06,
+            "min_s": 1.8640421330928802e-06,
+            "max_s": 2.4850014597177505e-06,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "n_samples": 300,
+        "n_trajectories": 3,
+        "peak_rss_MiB_self": 75.484375,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "static": {
+        "stages": {
+          "prepare_geometry_rust": {
+            "median_s": 1.0940013453364372e-05,
+            "min_s": 1.0219169780611992e-05,
+            "max_s": 1.527811400592327e-05,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "sample_cursor_rust_100_times": {
+            "median_s": 3.928295336663723e-05,
+            "min_s": 3.5566044971346855e-05,
+            "max_s": 4.905089735984802e-05,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "clip_segments_rust_one_frame": {
+            "median_s": 4.167202860116959e-06,
+            "min_s": 3.6868732422590256e-06,
+            "max_s": 5.509937182068825e-06,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "renderer_column_copies_python": {
+            "median_s": 1.5929806977510452e-05,
+            "min_s": 1.578894443809986e-05,
+            "max_s": 1.882505603134632e-05,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "scene_build_matplotlib": {
+            "median_s": 0.0720857409760356,
+            "min_s": 0.07151858205907047,
+            "max_s": 0.07288812892511487,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_png_agg": {
+            "median_s": 0.10282986587844789,
+            "min_s": 0.10125028807669878,
+            "max_s": 0.1035016099922359,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_svg": {
+            "median_s": 0.06779752695001662,
+            "min_s": 0.06710388185456395,
+            "max_s": 0.0692610980477184,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "renderer_copy_bytes": 4800,
+        "png_bytes": 80146,
+        "svg_bytes": 36251,
+        "peak_rss_MiB_self": 91.5546875,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "animate": {
+        "stages": {
+          "animate_mp4_20_frames_total": {
+            "median_s": 1.4486750240903348,
+            "min_s": 1.418587655061856,
+            "max_s": 1.5432017629500479,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "frames": 20,
+        "fps_rendered_median": 13.805718789525333,
+        "mp4_bytes": 55136,
+        "peak_rss_MiB_self": 92.32421875,
+        "peak_rss_MiB_children_upper_bound": 143.4375
+      }
+    },
+    "medium": {
+      "inputs": {
+        "csv_bytes": 83813934,
+        "npz_bytes": 32003286
+      },
+      "ingest": {
+        "stages": {
+          "csv_read_csv_total": {
+            "median_s": 8.762718501035124,
+            "min_s": 8.757892203051597,
+            "max_s": 8.964279262116179,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "npz_read_npz_total": {
+            "median_s": 0.09858828922733665,
+            "min_s": 0.09669343195855618,
+            "max_s": 0.1001553840469569,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "validate_time_rust": {
+            "median_s": 0.0029500361997634172,
+            "min_s": 0.0029491151217371225,
+            "max_s": 0.0030854190699756145,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "n_samples": 1000000,
+        "n_trajectories": 100,
+        "peak_rss_MiB_self": 961.42578125,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "static": {
+        "stages": {
+          "prepare_geometry_rust": {
+            "median_s": 0.013724707998335361,
+            "min_s": 0.01364735304377973,
+            "max_s": 0.014053241116926074,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "sample_cursor_rust_100_times": {
+            "median_s": 0.0022621320094913244,
+            "min_s": 0.0022282390855252743,
+            "max_s": 0.002285486087203026,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "clip_segments_rust_one_frame": {
+            "median_s": 9.838957339525223e-06,
+            "min_s": 9.276904165744781e-06,
+            "max_s": 1.416611485183239e-05,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "renderer_column_copies_python": {
+            "median_s": 0.005479276878759265,
+            "min_s": 0.005438571097329259,
+            "max_s": 0.015817683888599277,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "scene_build_matplotlib": {
+            "median_s": 0.2788974919822067,
+            "min_s": 0.26236016396433115,
+            "max_s": 0.38801940297707915,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_png_agg": {
+            "median_s": 0.6682579969055951,
+            "min_s": 0.6430982060264796,
+            "max_s": 0.6877825909759849,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_svg": {
+            "median_s": 0.7415538080967963,
+            "min_s": 0.7376407729461789,
+            "max_s": 0.7482785189058632,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "renderer_copy_bytes": 15961728,
+        "png_bytes": 242512,
+        "svg_bytes": 24462403,
+        "peak_rss_MiB_self": 192.75,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "animate": {
+        "stages": {
+          "animate_mp4_20_frames_total": {
+            "median_s": 7.536601159023121,
+            "min_s": 7.512976141879335,
+            "max_s": 7.56985726300627,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "frames": 20,
+        "fps_rendered_median": 2.6537161218960352,
+        "mp4_bytes": 231997,
+        "peak_rss_MiB_self": 183.40625,
+        "peak_rss_MiB_children_upper_bound": 176.4375
+      }
+    },
+    "large": {
+      "inputs": {
+        "csv_bytes": 848498862,
+        "npz_bytes": 320025286
+      },
+      "ingest": {
+        "stages": {
+          "csv_read_csv_total": {
+            "median_s": 90.56363075622357,
+            "min_s": 89.30269093695097,
+            "max_s": 94.50251190015115,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "npz_read_npz_total": {
+            "median_s": 1.2450725629460067,
+            "min_s": 1.238814191892743,
+            "max_s": 1.2598445350304246,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "validate_time_rust": {
+            "median_s": 0.029209411004558206,
+            "min_s": 0.029208648949861526,
+            "max_s": 0.029230901040136814,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "n_samples": 10000000,
+        "n_trajectories": 1000,
+        "peak_rss_MiB_self": 8555.31640625,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "static": {
+        "stages": {
+          "prepare_geometry_rust": {
+            "median_s": 0.13946247193962336,
+            "min_s": 0.13643444003537297,
+            "max_s": 0.1406992101110518,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "sample_cursor_rust_100_times": {
+            "median_s": 0.057990842033177614,
+            "min_s": 0.05775365000590682,
+            "max_s": 0.06794915907084942,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "clip_segments_rust_one_frame": {
+            "median_s": 1.877499744296074e-05,
+            "min_s": 1.6931910067796707e-05,
+            "max_s": 2.5106826797127724e-05,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "renderer_column_copies_python": {
+            "median_s": 0.053675237111747265,
+            "min_s": 0.04853364988230169,
+            "max_s": 0.15901850420050323,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "scene_build_matplotlib": {
+            "median_s": 3.034135594032705,
+            "min_s": 2.981086045037955,
+            "max_s": 3.050433565163985,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_png_agg": {
+            "median_s": 5.752919122111052,
+            "min_s": 5.710845370078459,
+            "max_s": 5.770127271069214,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "renderer_copy_bytes": 160000000,
+        "png_bytes": 239146,
+        "svg_skipped": "10000000 samples: SVG would hold every vertex as text",
+        "peak_rss_MiB_self": 946.578125,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "animate": {
+        "stages": {
+          "animate_mp4_5_frames_total": {
+            "median_s": 19.81063858489506,
+            "min_s": 19.735415016999468,
+            "max_s": 19.823074626969174,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "frames": 5,
+        "fps_rendered_median": 0.25238964299779465,
+        "mp4_bytes": 93202,
+        "peak_rss_MiB_self": 683.31640625,
+        "peak_rss_MiB_children_upper_bound": 683.31640625
+      }
+    },
+    "ragged": {
+      "inputs": {
+        "csv_bytes": 159231078,
+        "npz_bytes": 60342246
+      },
+      "ingest": {
+        "stages": {
+          "csv_read_csv_total": {
+            "median_s": 16.992658372037113,
+            "min_s": 16.575954049127176,
+            "max_s": 17.100306500913575,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "npz_read_npz_total": {
+            "median_s": 0.18593492405489087,
+            "min_s": 0.1854145131073892,
+            "max_s": 0.1879183161072433,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "validate_time_rust": {
+            "median_s": 0.005608108127489686,
+            "min_s": 0.00557103892788291,
+            "max_s": 0.00566483405418694,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "n_samples": 1885505,
+        "n_trajectories": 200,
+        "peak_rss_MiB_self": 1700.56640625,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "static": {
+        "stages": {
+          "prepare_geometry_rust": {
+            "median_s": 0.025620040018111467,
+            "min_s": 0.025435055140405893,
+            "max_s": 0.02598311798647046,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "sample_cursor_rust_100_times": {
+            "median_s": 0.006806534947827458,
+            "min_s": 0.006788891972973943,
+            "max_s": 0.006865584058687091,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "clip_segments_rust_one_frame": {
+            "median_s": 1.1061085388064384e-05,
+            "min_s": 9.837793186306953e-06,
+            "max_s": 1.4836899936199188e-05,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "renderer_column_copies_python": {
+            "median_s": 0.028185158967971802,
+            "min_s": 0.015088562853634357,
+            "max_s": 0.029652396915480494,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "scene_build_matplotlib": {
+            "median_s": 0.622292160987854,
+            "min_s": 0.4789206727873534,
+            "max_s": 0.7004275531508029,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_png_agg": {
+            "median_s": 1.46293829777278,
+            "min_s": 1.4619136049877852,
+            "max_s": 1.509182183071971,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_svg": {
+            "median_s": 1.3186801141127944,
+            "min_s": 1.3184157910291106,
+            "max_s": 1.3420223838184029,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "renderer_copy_bytes": 30168080,
+        "png_bytes": 226039,
+        "svg_bytes": 46208428,
+        "peak_rss_MiB_self": 284.3203125,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "animate": {
+        "stages": {
+          "animate_mp4_20_frames_total": {
+            "median_s": 19.25616656197235,
+            "min_s": 19.20765204820782,
+            "max_s": 19.902559919049963,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "frames": 20,
+        "fps_rendered_median": 1.0386283238480392,
+        "mp4_bytes": 325998,
+        "peak_rss_MiB_self": 193.9765625,
+        "peak_rss_MiB_children_upper_bound": 188.06640625
+      }
+    },
+    "worst": {
+      "inputs": {
+        "csv_bytes": 81595057,
+        "npz_bytes": 32001446
+      },
+      "ingest": {
+        "stages": {
+          "csv_read_csv_total": {
+            "median_s": 8.708839575061575,
+            "min_s": 8.557639423990622,
+            "max_s": 8.916690425015986,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "npz_read_npz_total": {
+            "median_s": 0.09953250084072351,
+            "min_s": 0.09874474094249308,
+            "max_s": 0.1010735968593508,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "validate_time_rust": {
+            "median_s": 0.002910262206569314,
+            "min_s": 0.00289539503864944,
+            "max_s": 0.0029104920104146004,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "n_samples": 1000000,
+        "n_trajectories": 10,
+        "peak_rss_MiB_self": 940.73046875,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "static": {
+        "stages": {
+          "prepare_geometry_rust": {
+            "median_s": 0.014618837041780353,
+            "min_s": 0.014316753018647432,
+            "max_s": 0.014836573041975498,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "sample_cursor_rust_100_times": {
+            "median_s": 0.0020581120625138283,
+            "min_s": 0.002020019805058837,
+            "max_s": 0.0022036440204828978,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "clip_segments_rust_one_frame": {
+            "median_s": 6.622401997447014e-05,
+            "min_s": 6.066402420401573e-05,
+            "max_s": 9.490689262747765e-05,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "renderer_column_copies_python": {
+            "median_s": 0.05481874104589224,
+            "min_s": 0.05420107813552022,
+            "max_s": 0.07643158198334277,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "scene_build_matplotlib": {
+            "median_s": 0.2036381179932505,
+            "min_s": 0.2024429370649159,
+            "max_s": 0.3239278132095933,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_png_agg": {
+            "median_s": 5.9682182050310075,
+            "min_s": 5.960711613995954,
+            "max_s": 5.986997588071972,
+            "repeats": 3,
+            "warmup": 1
+          },
+          "render_svg": {
+            "median_s": 1.7714437739923596,
+            "min_s": 1.765398179879412,
+            "max_s": 1.798687705071643,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "renderer_copy_bytes": 15838512,
+        "png_bytes": 376758,
+        "svg_bytes": 25465546,
+        "peak_rss_MiB_self": 197.1328125,
+        "peak_rss_MiB_children_upper_bound": 0.0
+      },
+      "animate": {
+        "stages": {
+          "animate_mp4_20_frames_total": {
+            "median_s": 60.86697588395327,
+            "min_s": 60.80700019700453,
+            "max_s": 61.00476268795319,
+            "repeats": 3,
+            "warmup": 1
+          }
+        },
+        "frames": 20,
+        "fps_rendered_median": 0.32858540628223853,
+        "mp4_bytes": 428343,
+        "peak_rss_MiB_self": 160.375,
+        "peak_rss_MiB_children_upper_bound": 157.375
+      }
+    },
+    "huge_native": {
+      "stages": {
+        "from_trajectories_concat_copy": {
+          "median_s": 0.33326279697939754,
+          "min_s": 0.3309747660532594,
+          "max_s": 0.42481953115202487,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "validate_time_rust": {
+          "median_s": 0.09718398679979146,
+          "min_s": 0.09711925615556538,
+          "max_s": 0.09736162889748812,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "prepare_geometry_rust": {
+          "median_s": 0.6296127049718052,
+          "min_s": 0.6277285481337458,
+          "max_s": 0.6442589529324323,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "sample_cursor_rust_100_times": {
+          "median_s": 0.14048775611445308,
+          "min_s": 0.13912144512869418,
+          "max_s": 0.14408598188310862,
+          "repeats": 3,
+          "warmup": 1
+        }
+      },
+      "n_scalars": 133344000,
+      "peak_rss_MiB_self": 2872.95703125,
+      "peak_rss_MiB_children_upper_bound": 0.0,
+      "note": "PhasePulse has no out-of-core path. This case holds 1e8 scalars in memory and times only native stages; nothing is rendered."
+    }
+  }
+}

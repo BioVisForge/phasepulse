@@ -1,0 +1,47 @@
+{
+  "ffmpeg_fixed_palette_vmhwm_MiB": {
+    "100": [
+      73.3
+    ],
+    "300": [
+      73.1,
+      73.3,
+      73.4
+    ],
+    "600": [
+      73.5
+    ]
+  },
+  "fidelity_vs_rendered_frames_300": {
+    "pillow": {
+      "frames_checked": [
+        0,
+        150,
+        299
+      ],
+      "max_abs_error": 43,
+      "mean_abs_error": 2.911075874485597,
+      "fraction_pixels_exact": 0.023152777777777776
+    },
+    "ffmpeg_fixed_palette": {
+      "frames_checked": [
+        0,
+        150,
+        299
+      ],
+      "max_abs_error": 50,
+      "mean_abs_error": 0.015292181069958846,
+      "fraction_pixels_exact": 0.9873495370370371
+    },
+    "ffmpeg_palettegen": {
+      "frames_checked": [
+        0,
+        150,
+        299
+      ],
+      "max_abs_error": 25,
+      "mean_abs_error": 0.017769290123456793,
+      "fraction_pixels_exact": 0.9844128086419753
+    }
+  }
+}

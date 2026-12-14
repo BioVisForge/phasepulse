@@ -1,0 +1,26 @@
+name: Bug report
+description: A figure, animation, metadata record or error message is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal input and command or code
+      description: A small CSV/NPZ or array snippet and the exact phasepulse call.
+    validations: { required: true }
+  - type: textarea
+    id: metadata
+    attributes:
+      label: The output's .metadata.json (if one was written)
+      render: json
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "Output of: python -c \"import phasepulse, matplotlib, numpy; print(phasepulse.__version__, matplotlib.__version__, numpy.__version__)\" and `ffmpeg -version | head -1`"
+    validations: { required: true }

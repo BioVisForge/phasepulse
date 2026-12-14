@@ -1,0 +1,19 @@
+=== CLI help from the installed wheel (headless: DISPLAY/WAYLAND_DISPLAY/MPLBACKEND unset)
+usage: phasepulse [-h] [--version] {plot,animate,validate} ...
+
+Phase-space figures and animations from precomputed trajectories (never
+=== headless render from the wheel
+headless.png written
+=== file inspection of the wheel smoke outputs
+phasepulse imported from $OUT/venv-wheel/lib/python3.12/site-packages/phasepulse/__init__.py
+wheel.svg: valid SVG XML, 58 path elements
+wheel-3d.png PNG (720, 600) RGBA
+headless.png PNG (720, 600) RGBA
+wheel.gif GIF (720, 600) frames 8 encoder ffmpeg palette sha256 ae1a9d3bbfe1
+wheel-fallback.gif GIF (720, 600) frames 8 encoder pillow palette sha256 ae1a9d3bbfe1
+wheel.mp4: {'codec_name': 'h264', 'width': 720, 'height': 600, 'pix_fmt': 'yuv420p', 'r_frame_rate': '20/1', 'nb_read_frames': '8'}
+no-ffmpeg MP4 stderr: phasepulse: error: EncoderNotFoundError: MP4 output needs the ffmpeg executable, which was not found on PATH. Install ffmpeg (e.g. 'apt install ffmpeg', 'brew install ffm
+=== docs examples executed with the INSTALLED WHEEL's interpreter (-I: src/ not importable)
+FAILED tests/test_docs_examples.py::test_python_example_runs[docs/performance.md:43]
+1 failed, 14 passed, 3 skipped in 28.78s
+15 passed, 3 skipped in 32.22s

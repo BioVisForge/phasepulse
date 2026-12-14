@@ -1,0 +1,177 @@
+{
+  "machine": {
+    "python": "3.12.10",
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+    "ffmpeg": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+  },
+  "frame_size": "720x600 (6x5 in at 120 dpi)",
+  "cases": {
+    "pillow_100": {
+      "runs": 1,
+      "wall_s_median": 9.630908188875765,
+      "wall_s_min_max": [
+        9.630908188875765,
+        9.630908188875765
+      ],
+      "python_peak_rss_MiB": [
+        172.5
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        null
+      ],
+      "file_bytes": 427771,
+      "identical_bytes_across_runs": true
+    },
+    "ffmpeg_fixed_palette_100": {
+      "runs": 1,
+      "wall_s_median": 8.26719056116417,
+      "wall_s_min_max": [
+        8.26719056116417,
+        8.26719056116417
+      ],
+      "python_peak_rss_MiB": [
+        89.1
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        89.1
+      ],
+      "file_bytes": 146173,
+      "identical_bytes_across_runs": true
+    },
+    "ffmpeg_palettegen_100": {
+      "runs": 1,
+      "wall_s_median": 9.800684582907706,
+      "wall_s_min_max": [
+        9.800684582907706,
+        9.800684582907706
+      ],
+      "python_peak_rss_MiB": [
+        90.3
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        232.3
+      ],
+      "file_bytes": 145550,
+      "identical_bytes_across_runs": true
+    },
+    "pillow_300": {
+      "runs": 3,
+      "wall_s_median": 30.642193082952872,
+      "wall_s_min_max": [
+        28.06346416193992,
+        31.410617403918877
+      ],
+      "python_peak_rss_MiB": [
+        337.2,
+        335.3,
+        338.4
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        null,
+        null,
+        null
+      ],
+      "file_bytes": 837763,
+      "identical_bytes_across_runs": true,
+      "frames_in_file": 300
+    },
+    "ffmpeg_fixed_palette_300": {
+      "runs": 3,
+      "wall_s_median": 25.038241363829002,
+      "wall_s_min_max": [
+        24.726593231083825,
+        33.80734977289103
+      ],
+      "python_peak_rss_MiB": [
+        88.6,
+        88.8,
+        90.3
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        88.6,
+        88.8,
+        90.3
+      ],
+      "file_bytes": 304114,
+      "identical_bytes_across_runs": true,
+      "frames_in_file": 300,
+      "vs_pillow": {
+        "max_abs_diff": 69,
+        "fraction_pixels_differing": 0.9686648070987656
+      }
+    },
+    "ffmpeg_palettegen_300": {
+      "runs": 3,
+      "wall_s_median": 29.3897280509118,
+      "wall_s_min_max": [
+        27.03263444104232,
+        29.86963952286169
+      ],
+      "python_peak_rss_MiB": [
+        87.9,
+        87.0,
+        89.8
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        566.9,
+        565.9,
+        563.7
+      ],
+      "file_bytes": 302608,
+      "identical_bytes_across_runs": true,
+      "frames_in_file": 300,
+      "vs_pillow": {
+        "max_abs_diff": 59,
+        "fraction_pixels_differing": 0.9769276234567902
+      }
+    },
+    "pillow_600": {
+      "runs": 1,
+      "wall_s_median": 62.885981500847265,
+      "wall_s_min_max": [
+        62.885981500847265,
+        62.885981500847265
+      ],
+      "python_peak_rss_MiB": [
+        585.7
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        null
+      ],
+      "file_bytes": 1233916,
+      "identical_bytes_across_runs": true
+    },
+    "ffmpeg_fixed_palette_600": {
+      "runs": 1,
+      "wall_s_median": 57.3775923140347,
+      "wall_s_min_max": [
+        57.3775923140347,
+        57.3775923140347
+      ],
+      "python_peak_rss_MiB": [
+        88.7
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        88.7
+      ],
+      "file_bytes": 483244,
+      "identical_bytes_across_runs": true
+    },
+    "ffmpeg_palettegen_600": {
+      "runs": 1,
+      "wall_s_median": 64.85145394690335,
+      "wall_s_min_max": [
+        64.85145394690335,
+        64.85145394690335
+      ],
+      "python_peak_rss_MiB": [
+        85.1
+      ],
+      "ffmpeg_peak_rss_MiB": [
+        1071.4
+      ],
+      "file_bytes": 479641,
+      "identical_bytes_across_runs": true
+    }
+  }
+}

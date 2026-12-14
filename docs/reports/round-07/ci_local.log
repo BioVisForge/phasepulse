@@ -1,0 +1,69 @@
+
+=== environment
+$ uname -srm; rustc/cargo/uv/python/ffmpeg versions
+Linux 7.0.0-43-generic x86_64
+rustc 1.95.0 (59807616e 2026-04-14)
+cargo 1.95.0 (f2d3ce0bd 2026-03-21)
+uv 0.13.9 (x86_64-unknown-linux-gnu)
+Python 3.14.4
+ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers
+
+=== lock is current
+$ uv lock --check
+Resolved 60 packages in 4ms
+
+=== sync + release build
+$ uv sync --locked && uv run maturin develop --release --uv
+🛠 Installed phasepulse-0.1.0.dev0
+
+=== rust
+$ cargo fmt --check && cargo clippy ... -D warnings && cargo test
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+=== python quality
+$ ruff check . && ruff format --check && mypy src
+All checks passed!
+80 files already formatted
+Success: no issues found in 17 source files
+
+=== tests + coverage
+$ pytest --cov=phasepulse --cov-fail-under=90
+Required test coverage of 90% reached. Total coverage: 97.05%
+SKIPPED [1] tests/test_jax_real.py:10: could not import 'jax': No module named 'jax'
+SKIPPED [3] tests/test_docs_examples.py:77: install/build command: verified by the local CI run, not by pytest
+XFAIL tests/test_render3d.py::test_3d_crossing_shows_the_nearer_curve - known limitation: mplot3d depth-sorts whole trajectories by their nearest point, so B (nearest at its ends) is drawn over A where A is actually in front
+308 passed, 4 skipped, 1 xfailed in 188.42s (0:03:08)
+
+=== docs
+$ zensical build --clean
+No issues found
+Build finished in 4.02s
+
+=== workflow lint
+$ actionlint .github/workflows/*.yml
+actionlint: no findings
+
+=== wheel + sdist
+$ maturin build --release --out $OUT/dist && maturin sdist --out $OUT/dist
+📦 Built wheel for abi3 Python ≥ 3.11 to $OUT/dist/phasepulse-0.1.0.dev0-cp311-abi3-manylinux_2_35_x86_64.whl
+📦 Built source distribution to $OUT/dist/phasepulse-0.1.0.dev0.tar.gz
+total 380
+-rw-r--r-- 1 abhinav klipp 323395 Nov 23 02:12 phasepulse-0.1.0.dev0-cp311-abi3-manylinux_2_35_x86_64.whl
+-rw-r--r-- 1 abhinav klipp  61511 Nov 23 02:12 phasepulse-0.1.0.dev0.tar.gz
+phasepulse-0.1.0.dev0-cp311-abi3-manylinux_2_35_x86_64.whl 25 files; contains py.typed, _rust.abi3.so, LICENSE
+Checking $OUT/dist/phasepulse-0.1.0.dev0-cp311-abi3-manylinux_2_35_x86_64.whl: PASSED
+Checking $OUT/dist/phasepulse-0.1.0.dev0.tar.gz: PASSED
+
+=== clean venv from wheel
+$ python -m venv; pip install <wheel>; render outside the source tree
+imported from $OUT/venv-wheel/lib/python3.12/site-packages/phasepulse/__init__.py
+phasepulse 0.1.0.dev0
+wheel smoke OK: svg, 3d dark png, gif (ffmpeg), gif (pillow fallback), mp4; no-ffmpeg mp4 -> exit 2, no file
+
+=== clean venv from sdist (compiles the Rust extension)
+$ pip install <sdist>; render
+imported from $OUT/venv-sdist/lib/python3.12/site-packages/phasepulse/__init__.py
+phasepulse 0.1.0.dev0
+sdist smoke OK: svg, 3d dark png, gif (ffmpeg), gif (pillow fallback), mp4; no-ffmpeg mp4 -> exit 2, no file
+
+=== ALL LOCAL CI STEPS PASSED (Linux only; macOS/Windows and publishing NOT RUN)

@@ -1,0 +1,26 @@
+# Gates JAX support: runs the JAX adapter against a real CPU JAX installation. JAX is an optional
+# extra, so this is a separate workflow from the main test matrix.
+name: JAX adapter
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jax-cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - run: uv sync --locked
+      - run: uv run maturin develop --uv
+      - run: uv pip install "jax[cpu]"
+      - run: uv run --no-sync pytest -m jax tests/test_jax_real.py -v
