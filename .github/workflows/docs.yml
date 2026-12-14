@@ -30,7 +30,7 @@ jobs:
       # One command: cargo doc (-D warnings) + Zensical (with mkdocstrings) + rustdoc copied to
       # site/rust-api/ + a check that the rustdoc index and the Rust API nav link resolve.
       - run: scripts/build_docs.sh
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
