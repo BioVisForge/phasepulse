@@ -11,14 +11,14 @@ ORCID in `CITATION.cff`.
 
 ## Open, in order
 
-1. **Create the `pypi` GitHub environment with yourself as required reviewer.** It does not exist. If a
-   `v*` tag is pushed first, GitHub creates it **without** a reviewer and publishes with no approval
-   step. *Settings → Environments → New environment* `pypi` → *Required reviewers*. The PyPI publisher
-   must say: owner `BioVisForge`, repository `phasepulse`, workflow `release.yml`, environment `pypi`.
-2. **Enable Pages** (*Settings → Pages → Source: GitHub Actions*), before merging: `docs.yml` deploys on
-   every push to `main` and fails without it.
-3. **Merge `feat/v0.1-core` into `main`** through a pull request.
-4. **Release, only when you say so:**
+Set up on 2026-12-14: the `pypi` GitHub environment requires `bibymaths` as reviewer (admins can
+bypass), and Pages deploys from GitHub Actions. You report the PyPI publisher and the Zenodo switch
+are set up; neither can be checked from here.
+
+1. **Merge `feat/v0.1-core` into `main`** through a pull request. This also deploys the docs site; then
+   add `site_url` and a documentation link (`zensical.toml`, `pyproject.toml`).
+
+2. **Release, only when you say so:**
 
    ```bash
    # bump 0.1.0.dev0 -> 0.1.0 in pyproject.toml, CITATION.cff (+ date-released) and CHANGELOG.md
