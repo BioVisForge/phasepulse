@@ -32,7 +32,17 @@ def test_installed_version_matches_pyproject() -> None:
 
 def test_package_metadata_has_no_links_to_unpublished_places() -> None:
     data = tomllib.loads((ROOT / "pyproject.toml").read_text())
-    assert "urls" not in data["project"]  # added only once the repository is public (#28)
+    repo = "https://github.com/BioVisForge/phasepulse"
+    assert data["project"]["urls"] == {"Repository": repo, "Issues": f"{repo}/issues"}
+
+
+def test_release_workflow_publishes_only_from_version_tags() -> None:
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text()
+    jobs = dict(
+        re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", text.split("\njobs:\n")[1] + "\n", re.M)
+    )
+    for name in ("publish", "github-release"):
+        assert "    if: startsWith(github.ref, 'refs/tags/v')\n" in jobs[name], name
 
 
 def test_license_holder_matches_citation_author() -> None:

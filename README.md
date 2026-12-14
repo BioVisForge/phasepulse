@@ -1,10 +1,17 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo.svg" alt="PhasePulse logo" width="160">
+  </picture>
+</p>
+
 # PhasePulse
 
 Reproducible 2D/3D phase-space figures and movies from precomputed, labelled dynamical trajectories.
 
 ![Phase portrait of examples/phase_orbit.csv](docs/assets/preview-orbit-light.png)
 
-> **Pre-release (0.1.0.dev0), not on PyPI; name and logo provisional.** Implemented and tested: 2D/3D
+> **Pre-release (0.1.0.dev0), not on PyPI.** Implemented and tested: 2D/3D
 > static portraits (SVG/PNG/PDF) and physical-time animations (GIF and MP4 streamed through ffmpeg;
 > without ffmpeg, GIF falls back to Pillow capped at 300 frames) from CSV/TSV, NPZ, NumPy, pandas, xarray and SciPy `solve_ivp` results
 > (JAX: experimental), with ragged irregular time, gap-aware lines, opt-in decimation, light/dark

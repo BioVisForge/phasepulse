@@ -88,6 +88,11 @@ beyond structure. Until the user decides suite colours, PhasePulse figures use:
 - **Before anything goes public:** fix or report the sibling badge inconsistencies (§2, item 2), with
   permission to touch the sibling repos, and run a trademark check on the name (§6).
 
+**Update, 2026-12-14 (user decisions):** the name PhasePulse is kept and the suite palette is indigo and
+teal (logo inks `#3949ab`/`#00796b` on light, `#9fa8da`/`#4db6ac` on dark). PyPI, crates.io and npm
+returned 404 for `phasepulse`; a web search showed no conflicting scientific or visualization product.
+**No trademark register was searched.** The siblings were not modified.
+
 ## 5. Original logo brief
 
 - **Motif:** a single phase-space trajectory — an inward spiral that settles toward (not onto) a closed

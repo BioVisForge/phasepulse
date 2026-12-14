@@ -34,7 +34,10 @@ docs = ["zensical>=0.1", "mkdocstrings[python]>=1.0"]
 [project.scripts]
 phasepulse = "phasepulse.cli:main"
 
-# [project.urls] is added when the repository is public (no dead links in package metadata).
+# Only pages that exist: the docs site is not published yet.
+[project.urls]
+Repository = "https://github.com/BioVisForge/phasepulse"
+Issues = "https://github.com/BioVisForge/phasepulse/issues"
 
 [tool.maturin]
 manifest-path = "rust/Cargo.toml"

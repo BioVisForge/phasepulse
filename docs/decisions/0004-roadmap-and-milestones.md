@@ -53,7 +53,7 @@ user authorization).
 | 29 | Sibling API/CLI/visual comparison | M2 | — | — | done (`docs/decisions/sibling-api-cli-comparison.md`); 5 proposals await a decision |
 | 20 | Fidelity-aware decimation | M3 perf/brand | S7 | 16 | tested: opt-in RDP in display pixels, 2D only; mutation-checked; topology counterexamples (`docs/reports/round-05/README.md`) |
 | 21 | Benchmark harness + report | M3 | S8 | 18, 20 | benchmarked (`benchmarks/`, `docs/reports/round-05/README.md`); no speedup claims |
-| 22 | Original logo set + favicons (flat style decided) | M3 | S9 | 1, brand palette | implemented, **PROVISIONAL** until #28; monochrome until palette chosen (`docs/reports/round-05/README.md`) |
+| 22 | Original logo set + favicons (flat style decided) | M3 | S9 | 1, brand palette | implemented; final in indigo/teal, name kept (user, 2026-12-14; no formal trademark search) |
 | 23 | Light/dark figure themes | M3 | S9 | 22 | tested + inspected; light-theme contrast issue for colours 5–7 open (`docs/reports/round-05/README.md`) |
 | 24 | Zensical docs complete | M4 release | S10 | all | partial: 11 real pages, every example tested (also against the installed wheel); **API reference missing** |
 | 25 | CI 3-OS matrix, wheels, sdist, docs workflow | M4 | S10 | 24 | written + actionlint-clean; **NOT RUN** on GitHub; Linux local equivalent PASS (`docs/reports/round-06/ci_local.log`) |

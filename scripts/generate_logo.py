@@ -1,13 +1,10 @@
-"""Generate the PROVISIONAL PhasePulse logo set (deterministic; stdlib only + Inkscape for PNGs).
+"""Generate the PhasePulse logo set (deterministic; stdlib only + Inkscape for PNGs).
 
     python3 scripts/generate_logo.py
 
-Original, flat, monochrome mark: an inward spiral settling onto a tilted limit-cycle orbit, drawn
-as one trajectory whose trail becomes more opaque toward a "now" dot; faint state-space axis ticks;
+Original, flat mark: an inward spiral settling onto a tilted limit-cycle orbit, drawn
+as one indigo trajectory whose trail becomes more opaque toward a teal "now" dot; faint state-space axis ticks;
 rounded-square frame. No grid (MatriPulse) and no nodes/edges (TopoPulse).
-
-PROVISIONAL until the name and trademark check (roadmap #28) is done; monochrome until the user
-chooses a brand palette.
 """
 
 from __future__ import annotations
@@ -19,8 +16,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "docs" / "assets"
-DARK_INK = "#1f2328"  # for light backgrounds
-LIGHT_INK = "#e6edf3"  # for dark backgrounds
+# BioVisForge suite palette: indigo and teal (TopoPulse docs theme). Not the data palette.
+DARK_INK = "#3949ab"  # indigo, for light backgrounds
+DARK_ACCENT = "#00796b"  # teal, for light backgrounds
+LIGHT_INK = "#9fa8da"  # indigo, for dark backgrounds
+LIGHT_ACCENT = "#4db6ac"  # teal, for dark backgrounds
+TILE = "#283593"  # favicon tile
 
 
 def trajectory(n: int = 220) -> list[tuple[float, float]]:
@@ -53,7 +54,7 @@ def smooth_path(points: list[tuple[float, float]]) -> str:
     return "".join(cmds)
 
 
-def logo_svg(ink: str, *, title: str) -> str:
+def logo_svg(ink: str, accent: str, *, title: str) -> str:
     pts = trajectory()
     step = 5
     sampled = [*pts[::step], pts[-1]]
@@ -66,11 +67,11 @@ def logo_svg(ink: str, *, title: str) -> str:
     hx, hy = pts[-1]
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="t d">
 <title id="t">{title}</title>
-<desc id="d">PROVISIONAL (name and trademark check pending). A phase-space trajectory spiralling onto an orbit, with a dot marking the current state.</desc>
+<desc id="d">A phase-space trajectory spiralling onto an orbit, with a dot marking the current state.</desc>
 <rect x="72" y="72" width="880" height="880" rx="150" fill="none" stroke="{ink}" stroke-width="44"/>
 <path d="M190 724V834H300" fill="none" stroke="{ink}" stroke-width="28" stroke-opacity="0.45" stroke-linecap="round" stroke-linejoin="round"/>
 <g fill="none" stroke="{ink}" stroke-width="52" stroke-linecap="butt" stroke-linejoin="round">{trail}</g>
-<circle cx="{hx:.1f}" cy="{hy:.1f}" r="62" fill="{ink}"/>
+<circle cx="{hx:.1f}" cy="{hy:.1f}" r="62" fill="{accent}"/>
 </svg>
 """
 
@@ -82,11 +83,11 @@ def favicon_svg() -> str:
     path = smooth_path([*tail[::5], tail[-1]])
     hx, hy = pts[-1]
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="t">
-<title id="t">PhasePulse icon (provisional)</title>
-<rect x="32" y="32" width="960" height="960" rx="200" fill="{DARK_INK}"/>
+<title id="t">PhasePulse icon</title>
+<rect x="32" y="32" width="960" height="960" rx="200" fill="{TILE}"/>
 <path d="{path}" fill="none" stroke="#ffffff" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="{hx:.1f}" cy="{hy:.1f}" r="150" fill="{DARK_INK}"/>
-<circle cx="{hx:.1f}" cy="{hy:.1f}" r="98" fill="#ffffff"/>
+<circle cx="{hx:.1f}" cy="{hy:.1f}" r="150" fill="{TILE}"/>
+<circle cx="{hx:.1f}" cy="{hy:.1f}" r="98" fill="{LIGHT_ACCENT}"/>
 </svg>
 """
 
@@ -101,9 +102,9 @@ def export(svg: Path, png: Path, size: int) -> None:
 def main() -> None:
     ASSETS.mkdir(parents=True, exist_ok=True)
     master = ASSETS / "logo.svg"
-    master.write_text(logo_svg(DARK_INK, title="PhasePulse logo (provisional)"))
+    master.write_text(logo_svg(DARK_INK, DARK_ACCENT, title="PhasePulse logo"))
     dark = ASSETS / "logo-dark.svg"
-    dark.write_text(logo_svg(LIGHT_INK, title="PhasePulse logo for dark backgrounds (provisional)"))
+    dark.write_text(logo_svg(LIGHT_INK, LIGHT_ACCENT, title="PhasePulse logo for dark backgrounds"))
     fav = ASSETS / "favicon.svg"
     fav.write_text(favicon_svg())
     if shutil.which("inkscape") is None:

@@ -10,8 +10,7 @@ the selected states against each other. It never integrates, interpolates, reord
 data. Every output comes with a `<file>.metadata.json` sidecar stating exactly what was drawn.
 
 !!! warning "Pre-release"
-    Version `0.1.0.dev0`, not published. The logo and name are provisional (name and trademark
-    check pending). With ffmpeg installed, GIF and MP4 frames stream with no frame limit; without
+    Version `0.1.0.dev0`, not on PyPI. With ffmpeg installed, GIF and MP4 frames stream with no frame limit; without
     ffmpeg, GIF falls back to Pillow, capped at 300 frames (see [Limits](limits.md)).
 
 ```bash
