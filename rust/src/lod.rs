@@ -45,6 +45,12 @@ pub enum LodError {
 /// ever created (no interpolation). The simplified path is **not** claimed to be topologically
 /// equivalent.
 ///
+/// `values` is a row-major `[n_samples, n_states]` buffer in the user's units; `tolerance_px` and the
+/// reported deviation are in pixels. No time is read. **Precondition:** every selected coordinate
+/// inside a run is finite, as [`crate::geometry::segments`] guarantees, and so is `affine`. NaN and
+/// ±inf are **not** re-checked and are not reported as errors: the result is then meaningless, and a
+/// non-finite vertex can be dropped, which would bridge a gap.
+///
 /// # Errors
 /// [`LodError::Tolerance`] unless `tolerance_px` is finite and `> 0`; [`LodError::Shape`] for
 /// inconsistent inputs.

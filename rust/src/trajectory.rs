@@ -33,6 +33,10 @@ pub struct TimeError {
 ///
 /// `offsets` must start at 0, increase strictly (no empty trajectory) and end at `n_samples`.
 ///
+/// Both inputs are row counts and row indices: they carry no units or time, and being integers they
+/// cannot be NaN or ±inf. No sample values are read, so gaps are not inspected here, and nothing is
+/// interpolated.
+///
 /// # Errors
 /// [`TimeErrorKind::BadOffsets`], with `trajectory` set to the offending index into `offsets`.
 ///
@@ -66,6 +70,13 @@ pub fn validate_offsets(offsets: &[i64], n_samples: usize) -> Result<(), TimeErr
 /// Iterate `(trajectory, start, stop)` global row ranges of already validated `offsets`.
 ///
 /// Rows are returned in input order; nothing is sorted or merged.
+///
+/// `offsets` holds row indices (no units or time; integers, so no NaN or ±inf). No sample values are
+/// read, so gaps play no part, and nothing is interpolated.
+///
+/// # Errors
+/// None are returned: call [`validate_offsets`] first. Fewer than two offsets yield nothing; other
+/// invalid offsets yield meaningless ranges.
 pub fn ranges(offsets: &[i64]) -> impl Iterator<Item = (usize, usize, usize)> + '_ {
     offsets
         .windows(2)

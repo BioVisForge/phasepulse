@@ -33,6 +33,10 @@ pub enum CursorError {
 /// be in any order. Requires `time` already validated by [`crate::trajectory::validate_time`]. Cost is
 /// one binary search per pair.
 ///
+/// Only time is read, not state values: a sample whose states are NaN/±inf (a gap) still counts, so
+/// the cursor can land on a gap row. [`crate::geometry::clip_segments`] then ends the drawn path at
+/// the last drawable sample before it.
+///
 /// # Errors
 /// [`CursorError::BadOffsets`] for invalid offsets; [`CursorError::NonFiniteTime`] for a NaN/±inf
 /// `tau`.

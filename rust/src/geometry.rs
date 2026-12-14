@@ -125,6 +125,10 @@ impl Segments {
 /// geometry (a finite `y` next to a missing `x` does not widen the y-limits). Returns `(NaN, NaN)` for
 /// a selection with no drawable sample. Values are in the user's units.
 ///
+/// `values` is a row-major `[n_samples, n_states]` buffer and `columns` selects the states. Time is
+/// not an input. NaN and ±inf samples are gaps and are skipped. Every finite bound is a value present
+/// in the input: nothing is interpolated.
+///
 /// # Errors
 /// [`GeometryError::Shape`] or [`GeometryError::Column`], as for [`segments`].
 ///
@@ -178,6 +182,9 @@ pub struct Clipped {
 /// `t <= frame time`), so the drawn path ends **at** the cursor sample, never at an interpolated
 /// point. `lo[j]` is the trajectory start or the trail's first row. Segments are only shortened or
 /// dropped, never extended, joined or reordered, so gaps stay gaps.
+///
+/// All inputs are row and trajectory indices (no units; integers, so no NaN or ±inf). State values are
+/// not read: NaN/±inf gaps are already encoded by the segment boundaries from [`segments`].
 ///
 /// # Errors
 /// [`GeometryError::Shape`] if the segment arrays differ in length, the windows `lo`/`hi` differ in

@@ -24,3 +24,10 @@
 | Docs site includes rustdoc; nav link resolves | PASS (local) / NOT RUN (`docs.yml`) | `scripts/build_docs.sh` + `check_docs_site.py` |
 
 The verdict is unchanged: **not releasable** until the items in `../round-07/needs-abhinav.md` are done.
+
+## Recheck, 2026-12-14
+
+Checked `937d4ec` against the round-8 spec. Item 2 (every public item documents inputs, units/time,
+NaN/inf and gaps, errors, no interpolation) **failed**: `missing_docs` proves only that a doc comment
+exists. `validate_offsets`, `ranges`, `finite_bounds`, `clip_segments`, `time_cursor` and `decimate`
+each omitted at least one topic; fixed in the follow-up commit. Items 1 and 3–8 passed.
