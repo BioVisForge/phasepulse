@@ -12,4 +12,5 @@ license: MIT
 abstract: "Reproducible 2D/3D phase-space figures and movies from precomputed, labelled dynamical trajectories."
 repository-code: "https://github.com/BioVisForge/phasepulse"
 url: "https://biovisforge.github.io/phasepulse/"
-# A DOI is added once Zenodo has issued it.
+# All-versions DOI; 0.1.0 itself is 10.5281/zenodo.25200206.
+doi: "10.5281/zenodo.25200205"
