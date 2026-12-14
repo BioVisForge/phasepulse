@@ -1,6 +1,9 @@
 # Local equivalent for one Linux host: scripts/ci_local.sh
 name: CI
 
+# Jobs are skipped for Dependabot's own pushes and pull requests. A skipped required check counts as
+# passed, so run CI on a Dependabot branch (push a commit to it) before merging.
+
 on:
   push:
   pull_request:
@@ -10,6 +13,7 @@ permissions:
 
 jobs:
   test:
+    if: github.actor != 'dependabot[bot]'
     strategy:
       fail-fast: false
       matrix:
@@ -36,6 +40,7 @@ jobs:
       - run: uv run pytest --cov=phasepulse --cov-report=term-missing --cov-fail-under=90
 
   quality:
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +66,7 @@ jobs:
       - run: cargo test --doc
 
   package:
+    if: github.actor != 'dependabot[bot]'
     strategy:
       fail-fast: false
       matrix:
@@ -86,6 +92,7 @@ jobs:
           phasepulse animate "$GITHUB_WORKSPACE/examples/phase_orbit.csv" --trajectory-id trajectory --n-frames 5 -o smoke.gif
 
   sdist:
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -102,7 +109,7 @@ jobs:
 
   # One stable name for branch protection, whatever the matrix contains.
   ci-ok:
-    if: always()
+    if: always() && github.actor != 'dependabot[bot]'
     needs: [test, quality, package, sdist]
     runs-on: ubuntu-latest
     steps:

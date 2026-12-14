@@ -62,3 +62,13 @@ def test_ruleset_required_checks_are_real_job_names() -> None:
     workflows = "".join(p.read_text() for p in (ROOT / ".github" / "workflows").glob("*.yml"))
     for check in checks["parameters"]["required_status_checks"]:
         assert re.search(rf"^  {re.escape(check['context'])}:$", workflows, re.M), check
+
+
+def test_dependabot_does_not_trigger_workflow_jobs() -> None:
+    guard = "github.actor != 'dependabot[bot]'"
+    for name in ("ci", "jax-optional", "docs", "codeql", "security"):
+        text = (ROOT / ".github" / "workflows" / f"{name}.yml").read_text()
+        jobs = re.split(r"^  ([\w-]+):\n", text.split("\njobs:\n")[1], flags=re.M)[1:]
+        for job, body in zip(jobs[::2], jobs[1::2], strict=True):
+            # deploy only runs for pushes to main, after the guarded build job.
+            assert job == "deploy" or re.search(rf"^    if: .*{re.escape(guard)}", body, re.M), job
