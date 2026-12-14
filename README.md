@@ -53,4 +53,6 @@ and whether any decimation was applied.
 
 ## License and citation
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25200205.svg)](https://doi.org/10.5281/zenodo.25200205)
+
 MIT, see [`LICENSE`](https://github.com/BioVisForge/phasepulse/blob/main/LICENSE). Cite with [`CITATION.cff`](https://github.com/BioVisForge/phasepulse/blob/main/CITATION.cff).
