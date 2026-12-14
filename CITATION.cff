@@ -6,6 +6,8 @@ version: 0.1.0.dev0
 authors:
   - family-names: Mishra
     given-names: Abhinav
+    orcid: "https://orcid.org/0009-0005-3179-7408"
 license: MIT
 abstract: "Reproducible 2D/3D phase-space figures and movies from precomputed, labelled dynamical trajectories."
-# repository-code, url and a DOI are added only once they exist (no dead links).
+repository-code: "https://github.com/BioVisForge/phasepulse"
+# url and a DOI are added only once they exist (no dead links).
