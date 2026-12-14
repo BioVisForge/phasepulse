@@ -44,7 +44,7 @@ user authorization).
 | 11 | 3D static portraits | M1 | S2 | 9 | tested (`docs/reports/milestone-01-core-and-inputs.md`) |
 | 12 | NumPy batch/ragged + NPZ adapters | M1 | S3 | 8 | tested (`docs/reports/milestone-01-core-and-inputs.md`) |
 | 13 | pandas/xarray adapters (lazy) | M1 | S3 | 8 | tested (`docs/reports/milestone-01-core-and-inputs.md`) |
-| 14 | SciPy `OdeResult` + JAX host-copy adapters | M1 | S3 | 12 | SciPy tested; JAX **experimental** (real-JAX tests pass locally; optional CI job not yet run) |
+| 14 | SciPy `OdeResult` + JAX host-copy adapters | M1 | S3 | 12 | SciPy tested; JAX supported on CPU (real-JAX CI job passed 2026-12-14) |
 | 15 | Julia/Rust file-exchange recipes + example files | M1 | S3 | 12 | tested (`docs/reports/milestone-01-core-and-inputs.md`) — executed |
 | 16 | Rust time cursor + windowed segments | M2 anim | S4 | 7 | tested: cursor (round 2), `clip_segments` (`docs/reports/round-03/README.md`) |
 | 17 | Streaming FFmpeg/GIF encoder, bounded memory | M2 | S5 | 16 | MP4 streams (tested). **GIF: open deviation** — buffers frames, capped at 300 (`docs/decisions/0005-gif-memory-deviation.md`); streaming GIF measured in round 5. **PROMPTS/02 not complete.** |

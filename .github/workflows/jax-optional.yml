@@ -1,7 +1,6 @@
-# Optional job: run the JAX adapter against a real CPU JAX installation.
-# It is a separate workflow with continue-on-error so it never blocks the main CI. JAX stays marked
-# experimental in docs/decisions/0002-input-contract.md until this job passes on GitHub Actions.
-name: JAX adapter (optional)
+# Gates JAX support: runs the JAX adapter against a real CPU JAX installation. JAX is an optional
+# extra, so this is a separate workflow from the main test matrix.
+name: JAX adapter
 
 on:
   push:
@@ -14,7 +13,6 @@ permissions:
 jobs:
   jax-cpu:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

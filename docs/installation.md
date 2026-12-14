@@ -15,7 +15,7 @@ Core runtime dependencies: NumPy and Matplotlib. Optional extras are imported on
 |---|---|
 | `pandas` | `from_pandas` |
 | `xarray` | `from_xarray` |
-| `jax` | `from_jax` (**experimental**) |
+| `jax` | `from_jax` (tested on CPU) |
 
 **MP4** output needs the `ffmpeg` executable on `PATH`. Without it, PhasePulse stops with an error
 and does not fall back to another format. GIF and static figures need no ffmpeg.

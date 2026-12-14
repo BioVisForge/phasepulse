@@ -13,7 +13,7 @@ versions follow semantic versioning once released.
   cursor that never interpolates, a trail option, a head marker, and the time label in the title.
   Encoding streams through ffmpeg; without ffmpeg, GIF falls back to Pillow, capped at 300 frames.
 - Inputs: CSV/TSV, NPZ, NumPy (single, ragged, dense), pandas, xarray, SciPy `solve_ivp` results,
-  JAX arrays (experimental); Julia and Rust export examples.
+  JAX arrays (tested on CPU); Julia and Rust export examples.
 - Metadata sidecar for every output (input hash, axes, units, gaps, transformations, encoder and
   palette); all-or-nothing output publishing.
 - Rust core: time validation, gap segmentation, bounds, time cursor, segment clipping, opt-in

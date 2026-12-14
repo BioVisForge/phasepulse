@@ -1,6 +1,5 @@
-# STATUS: written, NOT RUN on GitHub. The same build runs locally via scripts/build_docs.sh
-# (docs/reports/round-08/).
-# Deployment to Pages happens only on pushes to main, after the repository is public (#28).
+# The same build runs locally via scripts/build_docs.sh. Deployment to Pages happens only on pushes to
+# main and needs Settings -> Pages -> Source: "GitHub Actions".
 name: Documentation
 
 on:

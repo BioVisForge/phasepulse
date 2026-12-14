@@ -83,6 +83,20 @@ Evidence files: `ci_local.log` (local CI run, round 7), `cargo_audit.log`,
 Rust API documentation gates (missing docs denied, `cargo doc -D warnings`, 7 doctests, rustdoc published
 in the docs site): PASS locally, NOT RUN in CI. See `../round-08/README.md`.
 
+## Round 9 addendum, 2026-12-14 (supersedes the statuses above where they differ)
+
+| Gate | Status | Evidence |
+|---|---|---|
+| CI on Linux/macOS/Windows | PASS | Actions run 49289566014 on `4e42565`: 9 OS x Python test jobs, quality, 3 package jobs, sdist. Linux/macOS: 311 passed, 5 skipped, 1 xfailed; Windows: 305 passed, 11 skipped, 1 xfailed |
+| Real JAX (CPU) | PASS | run 49289566055: jax 0.12.1, 3/3; JAX no longer experimental |
+| Wheels and sdist for all targets | PASS (built) | dry run 49289567216: 5 wheels + 1 sdist, contents checked; publish and release skipped. Linux aarch64 and macOS x86_64 wheels were built, not installed |
+| Name | DECIDED (kept) | registries free; **no trademark register searched** |
+| Brand palette and logo | PASS | indigo/teal, `docs/assets/` |
+| Trusted publishing | NOT VERIFIED | PyPI publisher added by the user; GitHub `pypi` environment does not exist yet |
+| Publication | **BLOCKED** | requires explicit authorization |
+
+**Verdict: not released.** What is left: `needs-abhinav.md`.
+
 ## Known limitations (accepted, visible in every test run)
 
 | Limitation | Where it shows | What covers it / what would lift it |

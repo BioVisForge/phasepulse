@@ -13,6 +13,6 @@
 - **Line colours:** each theme uses only the Okabe–Ito colours with at least 3:1 contrast
   against its background (light: 4, dark: 7); further trajectories switch to dashed, dotted and
   dash-dot lines. Combinations repeat after 16 (light) or 28 (dark) trajectories.
-- **JAX input is experimental** (tested locally against real JAX, not yet in CI).
+- **JAX input is tested on CPU only** (CI, jax 0.12.1); GPU and TPU arrays are untested.
 - **No interactive HTML viewer** (deferred).
 - **No out-of-core path:** data must fit in memory.

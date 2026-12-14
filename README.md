@@ -14,7 +14,7 @@ Reproducible 2D/3D phase-space figures and movies from precomputed, labelled dyn
 > **Pre-release (0.1.0.dev0), not on PyPI.** Implemented and tested: 2D/3D
 > static portraits (SVG/PNG/PDF) and physical-time animations (GIF and MP4 streamed through ffmpeg;
 > without ffmpeg, GIF falls back to Pillow capped at 300 frames) from CSV/TSV, NPZ, NumPy, pandas, xarray and SciPy `solve_ivp` results
-> (JAX: experimental), with ragged irregular time, gap-aware lines, opt-in decimation, light/dark
+> (JAX: tested on CPU), with ragged irregular time, gap-aware lines, opt-in decimation, light/dark
 > themes and a metadata sidecar. PhasePulse never integrates, interpolates, reorders or analyses
 > trajectories. Known limits: [`docs/limits.md`](docs/limits.md).
 

@@ -1,5 +1,4 @@
-# STATUS: written, NOT RUN on GitHub (Actions disabled, nothing pushed). Local equivalents and
-# their output: docs/reports/round-06/ (scripts/ci_local.sh).
+# Local equivalent for one Linux host: scripts/ci_local.sh
 name: CI
 
 on:

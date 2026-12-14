@@ -38,16 +38,16 @@ unique ids/states, unit keys ⊆ states, time finite and strictly increasing per
 | pandas | `from_pandas(df, time=..., trajectory=..., states=...)` long form | Same grouping semantics as CSV. Lazy import. | M1 |
 | xarray | `from_xarray(da, time_dim="time", state_dim="state", trajectory_dim=None)` | Dims by name only; `units` from `attrs["units"]` of the time coord and from a `units` attr per state only when present. | M1 |
 | SciPy | `from_scipy(result, states=..., id=...)` | `result.t` → time, `result.y.T` → values (SciPy is `[n_state, n_time]`). `result.sol` is never evaluated implicitly. Checks `result.success` and warns if False. Duck-typed: SciPy not imported. | M1 |
-| JAX — **EXPERIMENTAL** | `from_jax(values, time, states=...)` | Calls `jax.device_get` explicitly; docs state this is a device→host copy that blocks on pending computation. JAX imported lazily. | M1 — experimental (see below) |
+| JAX (tested on CPU) | `from_jax(values, time, states=...)` | Calls `jax.device_get` explicitly; docs state this is a device→host copy that blocks on pending computation. JAX imported lazily. | M1 (see below) |
 | Julia | documented recipe: `CSV.write` or `NPZ.npzwrite` from `DifferentialEquations` solution | No Julia runtime. Example file committed under `examples/`. | M1 (docs) |
 | Rust | documented recipe: `csv` crate or `ndarray-npy` | No Rust simulation dependency. | M1 (docs) |
 | Arrow/Parquet | optional `read_parquet` via pyarrow | Only if requested; not claimed. | deferred |
 
-### JAX status: experimental
+### JAX status: supported on CPU
 
-The JAX adapter stays **experimental** until the optional CI job `.github/workflows/jax-optional.yml`
-(real CPU JAX, `tests/test_jax_real.py`) passes on GitHub Actions. That job has **not run yet**,
-because nothing has been pushed.
+Promoted from experimental on 2026-12-14: `.github/workflows/jax-optional.yml` installed real jax
+0.12.1 (CPU) on GitHub Actions and `tests/test_jax_real.py` passed 3/3 with no skips. GPU and TPU
+arrays are untested.
 
 Local evidence (2026-11-22, not CI): jax 0.12.1 CPU, Python 3.12, release wheel installed in a clean
 venv: `pytest -m jax tests/test_jax_real.py` → 3 passed. The first run of these tests **failed**:
