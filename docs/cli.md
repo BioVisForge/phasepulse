@@ -155,4 +155,3 @@ options:
   --time-unit TIME_UNIT
                         unit label of the time column
 ```
-

@@ -1,4 +1,3 @@
-# STATUS: written, NOT RUN (Dependabot needs a pushed repository with GitHub features enabled).
 version: 2
 updates:
   - package-ecosystem: github-actions

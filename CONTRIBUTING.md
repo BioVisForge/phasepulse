@@ -13,6 +13,9 @@ uv sync
 uv run maturin develop --release --uv
 ```
 
+Optional: `uvx pre-commit install` runs the formatting and lint hooks on every commit. Participation is
+covered by the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Before opening a pull request
 
 Write the test first and watch it fail. Then run:

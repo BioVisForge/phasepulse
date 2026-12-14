@@ -1,5 +1,6 @@
 """Version and release metadata agree across pyproject, Cargo, CITATION and CHANGELOG."""
 
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -53,3 +54,11 @@ def test_license_holder_matches_citation_author() -> None:
     assert given and family
     holder = f"{given.group(1).strip()} {family.group(1).strip()}"
     assert re.search(rf"^Copyright \(c\) \d{{4}} {re.escape(holder)}$", license_text, re.M), holder
+
+
+def test_ruleset_required_checks_are_real_job_names() -> None:
+    ruleset = json.loads((ROOT / ".github" / "rulesets" / "main-review.json").read_text())
+    checks = next(r for r in ruleset["rules"] if r["type"] == "required_status_checks")
+    workflows = "".join(p.read_text() for p in (ROOT / ".github" / "workflows").glob("*.yml"))
+    for check in checks["parameters"]["required_status_checks"]:
+        assert re.search(rf"^  {re.escape(check['context'])}:$", workflows, re.M), check

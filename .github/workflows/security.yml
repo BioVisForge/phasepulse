@@ -1,0 +1,30 @@
+# Dependency audits for the locked Python and Rust dependencies.
+name: Security
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: ["Cargo.lock", "uv.lock", "pyproject.toml", "rust/Cargo.toml", ".github/workflows/security.yml"]
+  push:
+    branches: [main]
+    paths: ["Cargo.lock", "uv.lock", "pyproject.toml", "rust/Cargo.toml"]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@cargo-audit
+      # Audit the locked project dependencies, not the environment of the audit tool.
+      - run: uv export --locked --all-extras --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
+      - run: uvx pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+      - run: cargo audit
