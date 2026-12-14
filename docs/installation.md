@@ -1,6 +1,6 @@
 # Installation
 
-PhasePulse is not on PyPI yet. Install it from a source checkout; this needs Python ≥ 3.11 and a
+Install with `pip install phasepulse` (Python ≥ 3.11). To build from a source checkout you also need a
 Rust toolchain.
 
 ```bash

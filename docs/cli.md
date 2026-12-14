@@ -1,6 +1,6 @@
 # CLI reference
 
-Generated from `phasepulse --help` for version `0.1.0.dev0`.
+Generated from `phasepulse --help` for version `0.1.0`.
 
 Exit codes: `0` success; `2` invalid input or usage, or an operating-system error reading input or writing output (one line on stderr). Anything else is a bug and prints a traceback.
 

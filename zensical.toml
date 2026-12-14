@@ -2,7 +2,7 @@
 site_name = "PhasePulse"
 site_description = "Reproducible phase-space figures and movies from precomputed trajectories"
 site_author = "Abhinav Mishra"
-# site_url is left out until the docs site is published (no dead links).
+site_url = "https://biovisforge.github.io/phasepulse/"
 repo_url = "https://github.com/BioVisForge/phasepulse"
 docs_dir = "docs"
 nav = [

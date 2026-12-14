@@ -98,4 +98,4 @@ except TimeOrderError as error:
 
 ## Version
 
-`phasepulse.__version__` is the installed package version, as a string (for example `"0.1.0.dev0"`).
+`phasepulse.__version__` is the installed package version, as a string (for example `"0.1.0"`).
