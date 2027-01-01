@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       # One command: cargo doc (-D warnings) + Zensical (with mkdocstrings) + rustdoc copied to
       # site/rust-api/ + a check that the rustdoc index and the Rust API nav link resolve.
       - run: scripts/build_docs.sh
